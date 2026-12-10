@@ -1,5 +1,5 @@
 /**
- * Procedural CanvasTextures, golden-hour sky shader, and terrain geometry builders.
+ * Procedural CanvasTextures, golden-hour cloud sky shader, and seamless meadow art.
  * Zero external image assets required.
  */
 
@@ -30,6 +30,7 @@ export function createTerrainTextures() {
     soilWet: buildSoilTexture(true),
     wood: buildWoodPlankTexture(),
     stone: buildStoneCobbleTexture(),
+    pathStone: buildPathStoneTexture(),
     terracotta: buildTerracottaRoofTexture(),
     melon: buildMelonStripeTexture(),
     waterBump: buildWaterRippleTexture(),
@@ -37,44 +38,74 @@ export function createTerrainTextures() {
 }
 
 function buildGrassTexture() {
-  const { canvas, ctx } = makeCanvas(512);
-  ctx.fillStyle = '#75b04b';
-  ctx.fillRect(0, 0, 512, 512);
+  const S = 512;
+  const { canvas, ctx } = makeCanvas(S);
+  ctx.fillStyle = '#73ad49';
+  ctx.fillRect(0, 0, S, S);
 
-  // Soft painterly meadow patches
-  for (let i = 0; i < 160; i++) {
-    const x = (i * 131 + 37) % 512;
-    const y = (i * 223 + 71) % 512;
-    const r = 18 + (i % 24);
-    ctx.fillStyle = i % 3 === 0 ? 'rgba(138, 196, 88, 0.35)' : i % 3 === 1 ? 'rgba(96, 152, 60, 0.28)' : 'rgba(155, 206, 98, 0.25)';
-    ctx.beginPath();
-    ctx.ellipse(x, y, r, r * 0.7, (i % 6) * 0.5, 0, Math.PI * 2);
-    ctx.fill();
+  // Wrapped radial clover/moss washes eliminate tiled seams
+  for (let i = 0; i < 95; i++) {
+    const cx = (i * 173 + 41) % S;
+    const cy = (i * 257 + 83) % S;
+    const r = 28 + (i % 34);
+    const tint = i % 3 === 0 ? '138,196,86' : i % 3 === 1 ? '94,150,56' : '156,204,96';
+    for (const ox of [-S, 0, S]) {
+      for (const oy of [-S, 0, S]) {
+        const px = cx + ox;
+        const py = cy + oy;
+        if (px + r < 0 || px - r > S || py + r < 0 || py - r > S) continue;
+        const g = ctx.createRadialGradient(px, py, 2, px, py, r);
+        g.addColorStop(0, `rgba(${tint},0.26)`);
+        g.addColorStop(1, `rgba(${tint},0)`);
+        ctx.fillStyle = g;
+        ctx.beginPath();
+        ctx.arc(px, py, r, 0, Math.PI * 2);
+        ctx.fill();
+      }
+    }
   }
 
-  // Fine tapered grass blades
-  for (let i = 0; i < 650; i++) {
-    const x = (i * 97 + 13) % 512;
-    const y = (i * 179 + 29) % 512;
-    ctx.strokeStyle = i % 2 === 0 ? '#8ac45a' : '#639b3e';
-    ctx.lineWidth = 1.6;
+  // Organic grass blades & clover flecks
+  for (let i = 0; i < 520; i++) {
+    const x = (i * 103 + 17) % S;
+    const y = (i * 193 + 31) % S;
+    ctx.strokeStyle = i % 2 === 0 ? 'rgba(146,204,92,0.55)' : 'rgba(84,138,50,0.45)';
+    ctx.lineWidth = 1.4;
     ctx.beginPath();
     ctx.moveTo(x, y);
-    ctx.quadraticCurveTo(x + (i % 3 === 0 ? 2 : -2), y - 5, x + (i % 2 === 0 ? 3 : -3), y - 9);
+    ctx.quadraticCurveTo(x + (i % 3 === 0 ? 2 : -2), y - 4, x + (i % 2 === 0 ? 3 : -3), y - 8);
     ctx.stroke();
   }
 
-  // Tiny wild meadow blossoms
-  const flowers = ['#fff4b8', '#fbd66c', '#fffdf2', '#f7b28a'];
-  for (let i = 0; i < 42; i++) {
-    const x = (i * 157 + 43) % 512;
-    const y = (i * 89 + 61) % 512;
+  const flowers = ['#fff4b8', '#fbd66c', '#fffdf4', '#f7b28a'];
+  for (let i = 0; i < 48; i++) {
+    const x = (i * 157 + 43) % S;
+    const y = (i * 89 + 61) % S;
     ctx.fillStyle = flowers[i % flowers.length];
     ctx.beginPath();
-    ctx.arc(x, y, 2.3, 0, Math.PI * 2);
+    ctx.arc(x, y, 2.0, 0, Math.PI * 2);
     ctx.fill();
   }
-  return finalizeTexture(canvas, 24, 24, true);
+  return finalizeTexture(canvas, 11, 11, true);
+}
+
+function buildPathStoneTexture() {
+  const { canvas, ctx } = makeCanvas(256);
+  ctx.fillStyle = '#c4a87c';
+  ctx.fillRect(0, 0, 256, 256);
+  const tones = ['#d2ba92', '#b3956a', '#cab28a', '#dfd0b0'];
+  for (let i = 0; i < 72; i++) {
+    const x = (i * 79 + 15) % 256;
+    const y = (i * 131 + 27) % 256;
+    ctx.fillStyle = tones[i % tones.length];
+    ctx.beginPath();
+    ctx.ellipse(x, y, 10 + (i % 8), 7 + (i % 5), (i % 4) * 0.4, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.strokeStyle = 'rgba(116,88,52,0.35)';
+    ctx.lineWidth = 1;
+    ctx.stroke();
+  }
+  return finalizeTexture(canvas, 3, 1, true);
 }
 
 function buildSoilTexture(watered) {
@@ -95,18 +126,14 @@ function buildSoilTexture(watered) {
     ctx.fillRect(0, y + 23, 256, 9);
   }
 
-  for (let i = 0; i < 240; i++) {
-    const x = (i * 61) % 256;
-    const y = (i * 109) % 256;
+  for (let i = 0; i < 200; i++) {
     ctx.fillStyle = i % 2 === 0 ? ridgeLight : ridgeDark;
-    ctx.fillRect(x, y, 3, 2);
+    ctx.fillRect((i * 61) % 256, (i * 109) % 256, 3, 2);
   }
 
   if (watered) {
-    ctx.fillStyle = 'rgba(135, 215, 232, 0.18)';
-    for (let row = 0; row < 8; row++) {
-      ctx.fillRect(8, row * 32 + 13, 240, 4);
-    }
+    ctx.fillStyle = 'rgba(135, 215, 232, 0.2)';
+    for (let row = 0; row < 8; row++) ctx.fillRect(8, row * 32 + 13, 240, 4);
   }
   return finalizeTexture(canvas, 1, 1, true);
 }
@@ -170,10 +197,8 @@ function buildWaterRippleTexture() {
   ctx.fillStyle = '#3daac0';
   ctx.fillRect(0, 0, 128, 128);
   for (let i = 0; i < 24; i++) {
-    const x = (i * 37) % 110;
-    const y = (i * 23) % 120;
     ctx.fillStyle = 'rgba(225, 251, 255, 0.36)';
-    ctx.fillRect(x, y, 22, 3);
+    ctx.fillRect((i * 37) % 110, (i * 23) % 120, 22, 3);
   }
   return finalizeTexture(canvas, 1, 5, true);
 }
@@ -185,6 +210,7 @@ export function createGoldenSkyDome() {
     uHorizonColor: { value: new THREE.Color('#fae4b4') },
     uSunDir: { value: new THREE.Vector3(0.55, 0.35, -0.75).normalize() },
     uSunColor: { value: new THREE.Color('#fff2c4') },
+    uCloudColor: { value: new THREE.Color('#fff6e0') },
   };
 
   const material = new THREE.ShaderMaterial({
@@ -205,14 +231,19 @@ export function createGoldenSkyDome() {
       uniform vec3 uHorizonColor;
       uniform vec3 uSunDir;
       uniform vec3 uSunColor;
+      uniform vec3 uCloudColor;
       varying vec3 vWorldPos;
       void main() {
         vec3 dir = normalize(vWorldPos);
-        float h = clamp(dir.y * 1.35 + 0.06, 0.0, 1.0);
-        vec3 sky = mix(uHorizonColor, uMidColor, smoothstep(0.0, 0.32, h));
-        sky = mix(sky, uTopColor, smoothstep(0.28, 0.85, h));
+        float h = clamp(dir.y * 1.45 + 0.05, 0.0, 1.0);
+        vec3 sky = mix(uHorizonColor, uMidColor, smoothstep(0.0, 0.3, h));
+        sky = mix(sky, uTopColor, smoothstep(0.24, 0.82, h));
+        float w1 = sin(dir.x * 9.0 + dir.z * 5.0) * sin(dir.z * 11.0 - dir.y * 8.0);
+        float w2 = cos(dir.x * 16.0 - dir.z * 13.0) * 0.5;
+        float cloud = smoothstep(0.28, 0.72, w1 + w2) * smoothstep(0.06, 0.24, dir.y) * (1.0 - smoothstep(0.35, 0.7, dir.y));
+        sky = mix(sky, uCloudColor, cloud * 0.48);
         float sunDot = max(dot(dir, normalize(uSunDir)), 0.0);
-        sky += uSunColor * (pow(sunDot, 14.0) * 0.45 + pow(sunDot, 160.0) * 0.9);
+        sky += uSunColor * (pow(sunDot, 12.0) * 0.45 + pow(sunDot, 140.0) * 0.95);
         gl_FragColor = vec4(sky, 1.0);
       }
     `,

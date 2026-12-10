@@ -23,7 +23,7 @@ import {
   buildPropsCollection,
   buildWatermillAndBrook,
 } from './models3d.js';
-import { getActiveSlotItem, getTargetPlotInFront } from './farm-world.js';
+import { getActiveSlotItem, getCurrentDayInfo, getTargetPlotInFront } from './farm-world.js';
 
 export function createFarmScene(container, popupLayer) {
   const renderer = new THREE.WebGLRenderer({ antialias: true, powerPreference: 'high-performance' });
@@ -201,8 +201,12 @@ export function createFarmScene(container, popupLayer) {
       reticle.visible = false;
     }
 
-    // Watermill wheel rotation + river animation
+    // Watermill wheel rotation, foam pulse & river animation
     watermill.wheelPivot.rotation.x -= dt * 1.15;
+    if (watermill.foamRing) {
+      const fPulse = 0.92 + Math.sin(elapsed * 4.5) * 0.14;
+      watermill.foamRing.scale.setScalar(fPulse);
+    }
     textures.waterBump.offset.y -= dt * 0.32;
 
     // Ambient chimney smoke & mill splashes
@@ -234,53 +238,87 @@ export function createFarmScene(container, popupLayer) {
     syncFloatingPopups(state, popupLayer, camera, renderer);
   }
 
-  function updateLightingForTime(state, dt) {
+  let activeSeason = '';
+  function updateSeasonFoliage(season) {
+    if (season === activeSeason) return;
+    activeSeason = season;
+    const palettes = {
+      Spring: ['#5fad48', '#7ac45c', '#f5a8bd'],
+      Summer: ['#4f973d', '#6fb952', '#89cc63'],
+      Autumn: ['#cf4e32', '#e48d29', '#efc040'],
+    };
+    const colors = palettes[season] ?? palettes.Spring;
+    for (const tree of props.seasonTrees) {
+      tree.canopyMats.forEach((m, idx) => m.color.set(colors[idx]));
+    }
+  }
+
+  function updateLightingForTime(state) {
+    const dayInfo = getCurrentDayInfo(state);
+    updateSeasonFoliage(dayInfo.season);
+
     const tNorm =
       cameraRig.sunsetOverride !== null
         ? cameraRig.sunsetOverride
-        : Math.max(0, Math.min(1, (state.timeMinutes - 900) / 300));
+        : Math.max(0, Math.min(1.15, (state.timeMinutes - 900) / 300));
+    const sunsetT = Math.min(1, tNorm);
+    const duskT = Math.max(0, Math.min(1, (tNorm - 0.82) / 0.38));
 
-    const sunDay = new THREE.Color('#ffe5b8');
-    const sunSunset = new THREE.Color('#ff9649');
-    sunLight.color.lerpColors(sunDay, sunSunset, tNorm);
-    sunLight.intensity = THREE.MathUtils.lerp(2.2, 2.45, tNorm);
+    const sunDay = new THREE.Color('#ffe8be');
+    const sunSunset = new THREE.Color('#ff8938');
+    const sunDusk = new THREE.Color('#d97954');
+    sunLight.color.lerpColors(sunDay, sunSunset, sunsetT).lerp(sunDusk, duskT * 0.65);
+    sunLight.intensity = THREE.MathUtils.lerp(2.25, 2.65, sunsetT) * (1 - duskT * 0.35);
     sunLight.position.set(
-      THREE.MathUtils.lerp(15, 22, tNorm),
-      THREE.MathUtils.lerp(22, 10.5, tNorm),
-      THREE.MathUtils.lerp(13, -7.5, tNorm),
+      THREE.MathUtils.lerp(15, 24, sunsetT),
+      THREE.MathUtils.lerp(22, 6.8, sunsetT),
+      THREE.MathUtils.lerp(13, -6.5, sunsetT),
     );
 
-    const fogColor = new THREE.Color(PALETTE.fogDay).lerp(new THREE.Color(PALETTE.fogSunset), tNorm);
+    hemiLight.color.set('#fff1d6').lerp(new THREE.Color('#b697c8'), duskT * 0.6);
+    hemiLight.groundColor.set('#73894c').lerp(new THREE.Color('#47392e'), duskT * 0.6);
+    hemiLight.intensity = 0.88 - duskT * 0.24;
+
+    const fogColor = new THREE.Color(PALETTE.fogDay)
+      .lerp(new THREE.Color('#e89457'), sunsetT)
+      .lerp(new THREE.Color('#66567d'), duskT * 0.72);
     scene.fog.color.copy(fogColor);
 
     sky.uniforms.uTopColor.value
-      .set(PALETTE.skyNoon)
-      .lerp(new THREE.Color(PALETTE.skySunsetTop), tNorm);
+      .set('#6cb3db')
+      .lerp(new THREE.Color('#654f85'), sunsetT)
+      .lerp(new THREE.Color('#2c325e'), duskT);
     sky.uniforms.uHorizonColor.value
-      .set(PALETTE.skyHorizonDay)
-      .lerp(new THREE.Color(PALETTE.skySunsetHorizon), tNorm);
+      .set('#fae3b2')
+      .lerp(new THREE.Color('#f4904c'), sunsetT)
+      .lerp(new THREE.Color('#b86852'), duskT * 0.75);
     sky.uniforms.uMidColor.value
-      .set('#f9d89c')
-      .lerp(new THREE.Color('#f4a56a'), tNorm);
+      .set('#f8d89c')
+      .lerp(new THREE.Color('#ed9860'), sunsetT)
+      .lerp(new THREE.Color('#7b577c'), duskT * 0.7);
+    sky.uniforms.uCloudColor.value
+      .set('#fff7e2')
+      .lerp(new THREE.Color('#ffc996'), sunsetT)
+      .lerp(new THREE.Color('#9c7ba0'), duskT * 0.7);
     sky.uniforms.uSunDir.value.copy(sunLight.position).normalize();
 
-    const glowStrength = 0.55 + tNorm * 1.45;
+    const glowStrength = 0.55 + sunsetT * 1.55 + duskT * 0.9;
     cottage.windowMat.emissiveIntensity = glowStrength;
     props.lanternGlowMat.emissiveIntensity = glowStrength;
-    porchLight.intensity = 0.4 + tNorm * 2.1;
-    bridgeLight.intensity = 0.3 + tNorm * 1.6;
+    porchLight.intensity = 0.4 + sunsetT * 2.1 + duskT * 1.4;
+    bridgeLight.intensity = 0.3 + sunsetT * 1.6 + duskT * 1.2;
   }
 
   function computeCameraPose(state) {
     const baseTargetX = state.farmer.x * 0.22 + 0.65 + cameraRig.panX;
-    const baseTargetZ = state.farmer.z * 0.2 + 0.1 + cameraRig.panZ;
-    const desiredLook = new THREE.Vector3(baseTargetX, 0.85, baseTargetZ);
-    const dist = 20.8 * cameraRig.zoom;
+    const baseTargetZ = state.farmer.z * 0.2 + 0.05 + cameraRig.panZ;
+    const desiredLook = new THREE.Vector3(baseTargetX, 1.62, baseTargetZ);
+    const dist = 21.8 * cameraRig.zoom;
     const baseYaw = 0.2 + cameraRig.yawOffset;
     const desiredPos = new THREE.Vector3(
       desiredLook.x + Math.sin(baseYaw) * dist * 0.72,
-      10.4 * cameraRig.zoom,
-      desiredLook.z + Math.cos(baseYaw) * dist * 0.88,
+      8.55 * cameraRig.zoom,
+      desiredLook.z + Math.cos(baseYaw) * dist * 0.89,
     );
     return { desiredLook, desiredPos };
   }
@@ -381,18 +419,20 @@ function buildGroundAndTerraces(textures) {
   ground.receiveShadow = true;
   group.add(ground);
 
-  // Subtle dirt/cobble footpaths connecting cottage, main field, bridge, and barn
-  const pathMat = new THREE.MeshStandardMaterial({
-    color: '#c9ac7e',
-    roughness: 0.9,
-  });
-  const mainPath = new THREE.Mesh(new THREE.BoxGeometry(10.8, 0.03, 1.55), pathMat);
-  mainPath.position.set(-1.5, 0.015, -3.2);
-  mainPath.receiveShadow = true;
-  const bridgeApproach = new THREE.Mesh(new THREE.BoxGeometry(4.2, 0.03, 1.45), pathMat);
-  bridgeApproach.position.set(4.1, 0.015, 1.35);
-  bridgeApproach.receiveShadow = true;
-  group.add(mainPath, bridgeApproach);
+  // Cobbled & dirt footpaths connecting cottage, barn, field, bridge, and East Terrace
+  const cobblePathMat = new THREE.MeshStandardMaterial({ map: textures.pathStone, roughness: 0.88 });
+  const pathSpans = [
+    [-1.5, -3.2, 11.4, 1.5],
+    [3.9, 1.35, 3.8, 1.35],
+    [8.2, 1.35, 2.2, 1.25, 0.34],
+    [-8.0, -2.1, 1.4, 5.2],
+  ];
+  for (const [px, pz, w, d, py = 0.018] of pathSpans) {
+    const seg = new THREE.Mesh(new THREE.BoxGeometry(w, 0.03, d), cobblePathMat);
+    seg.position.set(px, py, pz);
+    seg.receiveShadow = true;
+    group.add(seg);
+  }
 
   // Main Valley Field wooden bed rim
   const woodRimMat = new THREE.MeshStandardMaterial({ map: textures.wood, roughness: 0.82 });
@@ -407,35 +447,54 @@ function buildGroundAndTerraces(textures) {
   mainBed.receiveShadow = true;
   group.add(mainBed);
 
-  // East Terrace raised plateau
+  // Finished East Terrace: beveled stone retaining wall, grass cap, and wooden raised-bed trim
+  const terraceCenterX = TERRACE_GRID.originX + ((TERRACE_GRID.cols - 1) * PLOT_STEP) * 0.5;
+  const terraceCenterZ = TERRACE_GRID.originZ + ((TERRACE_GRID.rows - 1) * PLOT_STEP) * 0.5;
   const terraceWidth = TERRACE_GRID.cols * PLOT_STEP + 1.25;
   const terraceDepth = TERRACE_GRID.rows * PLOT_STEP + 1.25;
-  const terracePlateau = new THREE.Mesh(
-    new THREE.BoxGeometry(terraceWidth, 0.42, terraceDepth),
-    new THREE.MeshStandardMaterial({ color: '#79b351', roughness: 0.88 }),
+  const stoneWallMat = new THREE.MeshStandardMaterial({ map: textures.stone, roughness: 0.86 });
+  const stoneRetainer = new THREE.Mesh(new THREE.BoxGeometry(terraceWidth + 0.25, 0.32, terraceDepth + 0.25), stoneWallMat);
+  stoneRetainer.position.set(terraceCenterX, 0.12, terraceCenterZ);
+  stoneRetainer.receiveShadow = true;
+  stoneRetainer.castShadow = true;
+  const terraceCap = new THREE.Mesh(
+    new THREE.BoxGeometry(terraceWidth, 0.12, terraceDepth),
+    new THREE.MeshStandardMaterial({ map: textures.grass, color: '#a8d578', roughness: 0.88 }),
   );
-  terracePlateau.position.set(
-    TERRACE_GRID.originX + ((TERRACE_GRID.cols - 1) * PLOT_STEP) * 0.5,
-    0.16,
-    TERRACE_GRID.originZ + ((TERRACE_GRID.rows - 1) * PLOT_STEP) * 0.5,
+  terraceCap.position.set(terraceCenterX, 0.29, terraceCenterZ);
+  terraceCap.receiveShadow = true;
+  const terraceBedRim = new THREE.Mesh(
+    new THREE.BoxGeometry(TERRACE_GRID.cols * PLOT_STEP + 0.45, 0.09, TERRACE_GRID.rows * PLOT_STEP + 0.45),
+    woodRimMat,
   );
-  terracePlateau.receiveShadow = true;
-  terracePlateau.castShadow = true;
-  group.add(terracePlateau);
+  terraceBedRim.position.set(terraceCenterX, 0.32, terraceCenterZ);
+  terraceBedRim.receiveShadow = true;
+  group.add(stoneRetainer, terraceCap, terraceBedRim);
 
-  // Distant sunlit alpine valley hills strictly along the northern horizon arc (never blocking south foreground)
-  const hillColors = ['#93c46c', '#a3cc78', '#bdd189', '#cfd598'];
+  // Near northern foothills & distant misty mountain ridge silhouettes
+  const hillColors = ['#8bc064', '#9bc874', '#b4ce88', '#c6d298'];
   for (let i = 0; i < 11; i++) {
-    const frac = i / 10;
-    const angle = Math.PI * 1.08 + frac * Math.PI * 0.84; // strictly north/west/east backdrop
-    const radius = 38 + (i % 3) * 6;
+    const angle = Math.PI * 1.08 + (i / 10) * Math.PI * 0.84;
+    const radius = 35 + (i % 3) * 5;
     const hill = new THREE.Mesh(
-      new THREE.SphereGeometry(11 + (i % 3) * 2.5, 18, 12),
+      new THREE.SphereGeometry(10.5 + (i % 3) * 2.2, 16, 10),
       new THREE.MeshStandardMaterial({ color: hillColors[i % hillColors.length], roughness: 0.95 }),
     );
-    hill.scale.set(1.55, 0.34 + (i % 3) * 0.08, 1.1);
-    hill.position.set(Math.cos(angle) * radius, -1.3, Math.sin(angle) * radius - 4);
+    hill.scale.set(1.55, 0.36 + (i % 3) * 0.06, 1.1);
+    hill.position.set(Math.cos(angle) * radius, -1.45, Math.sin(angle) * radius - 3);
     group.add(hill);
+  }
+  const ridgeColors = ['#8ea88d', '#98adc0', '#8fa3b8'];
+  for (let i = 0; i < 7; i++) {
+    const angle = Math.PI * 1.15 + (i / 6) * Math.PI * 0.7;
+    const radius = 55 + (i % 2) * 8;
+    const peak = new THREE.Mesh(
+      new THREE.ConeGeometry(14 + (i % 3) * 3, 10.5 + (i % 3) * 2.2, 6),
+      new THREE.MeshStandardMaterial({ color: ridgeColors[i % ridgeColors.length], roughness: 0.98 }),
+    );
+    peak.scale.set(1.4, 1, 0.9);
+    peak.position.set(Math.cos(angle) * radius, 2.2, Math.sin(angle) * radius - 4);
+    group.add(peak);
   }
 
   return group;
@@ -541,6 +600,7 @@ function createParticlePool(scene) {
       harvest: customColor || '#ffe169',
       leaf: '#74d154',
       smoke: '#f7eee0',
+      firefly: '#ffe678',
     };
     const color = colorMap[kind] ?? '#ffe169';
 
@@ -548,26 +608,27 @@ function createParticlePool(scene) {
       const mat = new THREE.MeshBasicMaterial({
         color,
         transparent: true,
-        opacity: kind === 'smoke' ? 0.38 : 0.92,
+        opacity: kind === 'smoke' ? 0.36 : 0.92,
       });
       const mesh = new THREE.Mesh(geo, mat);
+      const spread = kind === 'firefly' ? 1.8 : 0.45;
       mesh.position.set(
-        x + (Math.random() - 0.5) * 0.45,
-        y + Math.random() * 0.2,
-        z + (Math.random() - 0.5) * 0.45,
+        x + (Math.random() - 0.5) * spread,
+        y + Math.random() * (kind === 'firefly' ? 0.8 : 0.2),
+        z + (Math.random() - 0.5) * spread,
       );
-      const scale = kind === 'smoke' ? 1.8 : 0.8 + Math.random() * 0.65;
+      const scale = kind === 'smoke' ? 1.9 : kind === 'firefly' ? 0.5 : 0.8 + Math.random() * 0.65;
       mesh.scale.setScalar(scale);
       scene.add(mesh);
 
       active.push({
         mesh,
         kind,
-        vx: (Math.random() - 0.5) * (kind === 'smoke' ? 0.35 : 2.6),
-        vy: kind === 'smoke' ? 0.9 + Math.random() * 0.45 : 1.9 + Math.random() * 2.1,
-        vz: (Math.random() - 0.5) * (kind === 'smoke' ? 0.35 : 2.6),
+        vx: (Math.random() - 0.5) * (kind === 'smoke' || kind === 'firefly' ? 0.38 : 2.6),
+        vy: kind === 'smoke' ? 0.95 + Math.random() * 0.45 : kind === 'firefly' ? 0.25 + Math.random() * 0.3 : 1.9 + Math.random() * 2.1,
+        vz: (Math.random() - 0.5) * (kind === 'smoke' || kind === 'firefly' ? 0.38 : 2.6),
         age: 0,
-        life: kind === 'smoke' ? 1.8 : 0.58 + Math.random() * 0.35,
+        life: kind === 'smoke' ? 1.9 : kind === 'firefly' ? 2.4 : 0.58 + Math.random() * 0.35,
       });
     }
   }
@@ -582,10 +643,10 @@ function createParticlePool(scene) {
         active.splice(i, 1);
         continue;
       }
-      if (p.kind !== 'smoke') {
+      if (p.kind !== 'smoke' && p.kind !== 'firefly') {
         p.vy -= 7.8 * dt;
-      } else {
-        p.mesh.scale.multiplyScalar(1 + dt * 0.65);
+      } else if (p.kind === 'smoke') {
+        p.mesh.scale.multiplyScalar(1 + dt * 0.55);
       }
       p.mesh.position.x += p.vx * dt;
       p.mesh.position.y += p.vy * dt;

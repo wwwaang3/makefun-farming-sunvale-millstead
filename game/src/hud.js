@@ -120,16 +120,24 @@ function renderHotbarHtml(hotbar, selectedSlot, drawerOpen) {
   const slotsHtml = hotbar
     .map((slot, index) => {
       const selectedClass = index === selectedSlot ? 'selected' : '';
+      const kindClass = `kind-${slot.kind}`;
       const qtyHtml =
         slot.count === null
           ? ''
           : `<span class="slot-qty ${slot.count === 0 ? 'empty' : ''}">&times;${slot.count}</span>`;
+      const tagHtml =
+        slot.kind === 'seed'
+          ? '<span class="slot-tag seed">SEED</span>'
+          : slot.kind === 'produce'
+            ? '<span class="slot-tag good">GOOD</span>'
+            : '';
       return `
-        <button class="hotbar-slot ${selectedClass}" data-action="select-slot" data-slot="${index}" title="${escapeHtml(slot.label)} [${slot.key}]">
+        <button class="hotbar-slot ${kindClass} ${selectedClass}" data-action="select-slot" data-slot="${index}" title="${escapeHtml(slot.label)} [${slot.key}]">
           <span class="slot-key">${slot.key}</span>
           ${qtyHtml}
           <span class="slot-icon">${renderSvgIcon(slot.kind, slot.id)}</span>
-          <span class="slot-name">${escapeHtml(shortLabel(slot.label))}</span>
+          <span class="slot-name">${escapeHtml(shortLabel(slot.label, slot.kind))}</span>
+          ${tagHtml}
         </button>
       `;
     })
@@ -306,16 +314,25 @@ function renderSvgIcon(kind, id) {
     tomato: ['#df3f32', '#48933d'],
     pumpkin: ['#ef7b1d', '#4c8e40'],
     melon: ['#4bbd78', '#2a6f45'],
-    berry: ['#4f62c9', '#7ba44e'],
+    berry: ['#2a66f2', '#2b7769'],
     eggs: ['#fff3c4', '#d4a145'],
     wool: ['#ffffff', '#c7baa2'],
   };
   const [fill, accent] = iconColors[id] ?? ['#e2b857', '#6c9d45'];
+
+  // Distinct kraft paper seed-packet frame for Seed slots
+  if (kind === 'seed') {
+    return `<svg viewBox="0 0 36 36"><rect x="6" y="5" width="24" height="27" rx="3.5" fill="#e6caa0" stroke="#7d5228" stroke-width="1.6"/><path d="M6 10 L30 10" stroke="#9e6d3b" stroke-width="1.4"/><circle cx="18" cy="20" r="6.5" fill="${fill}" stroke="#4a2b13" stroke-width="1.2"/><path d="M18 11 C15 14 15 16 18 16 C21 16 21 14 18 11 Z" fill="${accent}"/></svg>`;
+  }
+
   if (id === 'eggs') {
     return `<svg viewBox="0 0 36 36"><ellipse cx="14" cy="20" rx="7" ry="9" fill="${fill}" stroke="${accent}" stroke-width="1.8"/><ellipse cx="23" cy="22" rx="6" ry="8" fill="#ffe6a3" stroke="${accent}" stroke-width="1.8"/></svg>`;
   }
   if (id === 'wool') {
     return `<svg viewBox="0 0 36 36"><circle cx="14" cy="19" r="7" fill="${fill}" stroke="${accent}" stroke-width="1.6"/><circle cx="22" cy="19" r="7" fill="${fill}" stroke="${accent}" stroke-width="1.6"/><circle cx="18" cy="14" r="6.5" fill="${fill}" stroke="${accent}" stroke-width="1.6"/></svg>`;
+  }
+  if (id === 'berry') {
+    return `<svg viewBox="0 0 36 36"><circle cx="18" cy="19" r="10" fill="${accent}"/><circle cx="14" cy="17" r="3.6" fill="${fill}"/><circle cx="22" cy="18" r="3.6" fill="${fill}"/><circle cx="18" cy="24" r="3.6" fill="${fill}"/><circle cx="18" cy="13" r="2.8" fill="#9de8ff"/></svg>`;
   }
   if (id === 'wheat') {
     return `<svg viewBox="0 0 36 36"><line x1="18" y1="30" x2="18" y2="10" stroke="${accent}" stroke-width="2.5"/><ellipse cx="15" cy="13" rx="3" ry="5" fill="${fill}"/><ellipse cx="21" cy="16" rx="3" ry="5" fill="${fill}"/><ellipse cx="18" cy="9" rx="3" ry="5" fill="${fill}"/></svg>`;
@@ -323,8 +340,8 @@ function renderSvgIcon(kind, id) {
   return `<svg viewBox="0 0 36 36"><path d="M18 7 C14 11 14 14 18 14 C22 14 22 11 18 7 Z" fill="${accent}"/><circle cx="18" cy="22" r="9" fill="${fill}" stroke="#4e2e16" stroke-width="1.6"/></svg>`;
 }
 
-function shortLabel(label) {
-  return label
+function shortLabel(label, kind) {
+  const clean = label
     .replace('Copper Hoe', 'Hoe+')
     .replace('Brass Can', 'Can+')
     .replace('Silver Scythe', 'Scythe+')
@@ -336,6 +353,8 @@ function shortLabel(label) {
     .replace('Frost-', '')
     .replace('Fresh ', '')
     .replace('Ivory ', '');
+  if (kind === 'seed') return clean.replace(' Seed', ' Sd');
+  return clean;
 }
 
 function escapeHtml(str) {

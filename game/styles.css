@@ -227,8 +227,8 @@ body {
 
 .hotbar-slot {
   position: relative;
-  width: 66px;
-  height: 68px;
+  width: 68px;
+  height: 74px;
   border-radius: 11px;
   border: 1.8px solid #b58d59;
   background: linear-gradient(180deg, #fffaf0, #eedbbd);
@@ -236,9 +236,40 @@ body {
   flex-direction: column;
   align-items: center;
   justify-content: center;
-  gap: 2px;
+  gap: 1px;
   cursor: pointer;
-  padding: 4px;
+  padding: 4px 3px 12px;
+}
+
+.hotbar-slot.kind-seed {
+  background: linear-gradient(180deg, #f8f3e4, #e5d4b2);
+  border-color: #7c9752;
+}
+
+.hotbar-slot.kind-produce {
+  background: linear-gradient(180deg, #fff8ec, #f3dcba);
+  border-color: #c88d42;
+}
+
+.slot-tag {
+  position: absolute;
+  bottom: 2px;
+  right: 4px;
+  font-size: 7.5px;
+  font-weight: 900;
+  letter-spacing: 0.04em;
+  padding: 1px 4px;
+  border-radius: 4px;
+}
+
+.slot-tag.seed {
+  background: #4e8335;
+  color: #fffbe8;
+}
+
+.slot-tag.good {
+  background: #b86c1f;
+  color: #fff7e2;
 }
 
 .hotbar-slot.selected {
@@ -281,7 +312,7 @@ body {
 }
 
 .slot-name {
-  font-size: 9.5px;
+  font-size: 9px;
   font-weight: 800;
   color: #4b2f17;
   text-align: center;
@@ -289,7 +320,7 @@ body {
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
-  max-width: 56px;
+  max-width: 64px;
 }
 
 /* Right Drawer (Market, Upgrades & Season Calendar) */

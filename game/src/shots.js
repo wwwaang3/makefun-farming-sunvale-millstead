@@ -48,7 +48,7 @@ function setPlot(state, id, { tilled = true, watered = false, cropId = null, sta
 
 function setupCoverShot(state, sceneApi) {
   state.totalDay = 6;
-  state.timeMinutes = 15 * 60 + 10;
+  state.timeMinutes = 9 * 60 + 30;
   state.gold = 1480;
   state.totalEarnings = 1840;
   state.energy = 84;
@@ -59,7 +59,7 @@ function setupCoverShot(state, sceneApi) {
   state.bannerTimer = 0;
 
   state.inventory.seeds = { turnip: 8, wheat: 5, tomato: 4, pumpkin: 3, melon: 0, berry: 0 };
-  state.inventory.produce = { wheat: 6, tomato: 4, eggs: 3, turnip: 0, pumpkin: 0, melon: 0, berry: 0, wool: 1 };
+  state.inventory.produce = { eggs: 3, wool: 2, pumpkin: 2, wheat: 0, tomato: 0, turnip: 0, melon: 0, berry: 0 };
 
   // Rich variety across all 24 Valley Meadow plots (tilled, watered, 4 growth stages)
   const layout = [
@@ -112,9 +112,10 @@ function setupCoverShot(state, sceneApi) {
   state.animals[3].z = 4.5;
 
   sceneApi.particles.spawn('water', 0.25, 0.3, 2.2, 18);
-  sceneApi.particles.step(0.11);
-  sceneApi.cameraRig.panX = -0.7;
-  sceneApi.cameraRig.sunsetOverride = 0.22;
+  sceneApi.particles.spawn('smoke', -8.55, 4.9, -6.75, 6);
+  sceneApi.particles.step(0.32);
+  sceneApi.cameraRig.panX = -0.6;
+  sceneApi.cameraRig.sunsetOverride = 0.08;
   sceneApi.cameraRig.zoom = 0.96;
 }
 
@@ -133,7 +134,7 @@ function setupMarketShot(state, sceneApi) {
   state.bannerTimer = 0;
 
   state.inventory.seeds = { turnip: 0, wheat: 6, tomato: 4, pumpkin: 3, melon: 7, berry: 0 };
-  state.inventory.produce = { melon: 4, wheat: 6, tomato: 3, eggs: 4, wool: 2, turnip: 0, pumpkin: 0, berry: 0 };
+  state.inventory.produce = { melon: 4, eggs: 4, wool: 2, wheat: 6, tomato: 3, turnip: 0, pumpkin: 0, berry: 0 };
 
   for (const plot of state.plots) {
     plot.unlocked = true;
@@ -177,7 +178,7 @@ function setupSunsetShot(state, sceneApi) {
   state.bannerTimer = 0;
 
   state.inventory.seeds = { turnip: 4, wheat: 5, tomato: 0, pumpkin: 4, melon: 0, berry: 6 };
-  state.inventory.produce = { pumpkin: 5, berry: 8, wheat: 6, eggs: 4, wool: 3, turnip: 0, tomato: 0, melon: 0 };
+  state.inventory.produce = { berry: 8, eggs: 4, wool: 3, pumpkin: 5, wheat: 6, turnip: 0, tomato: 0, melon: 0 };
 
   for (const plot of state.plots) {
     plot.unlocked = true;
@@ -210,7 +211,10 @@ function setupSunsetShot(state, sceneApi) {
   pushPopup(state, '+240g', 2.4, 1.35, 2.65, '#ffe066');
   pushPopup(state, '+4 Frost-Berry', 1.45, 2.25, 1.5, '#fff6d1');
   sceneApi.particles.spawn('harvest', 1.55, 0.55, 2.25, 24, '#ffe169');
-  sceneApi.particles.step(0.12);
+  sceneApi.particles.spawn('firefly', 0.4, 1.0, 0.6, 10);
+  sceneApi.particles.spawn('firefly', 8.5, 1.2, 0.2, 8);
+  sceneApi.particles.spawn('smoke', -8.55, 4.9, -6.75, 6);
+  sceneApi.particles.step(0.24);
 
   sceneApi.cameraRig.sunsetOverride = 0.88;
   sceneApi.cameraRig.zoom = 0.96;
@@ -219,7 +223,7 @@ function setupSunsetShot(state, sceneApi) {
 function setupLedgerShot(state, sceneApi) {
   state.totalDay = 21;
   state.calendar[20].weather = 'Sunny';
-  state.timeMinutes = 17 * 60 + 50;
+  state.timeMinutes = 19 * 60 + 45;
   state.gold = 6840;
   state.totalEarnings = 6840;
   state.energy = 100;
@@ -251,6 +255,9 @@ function setupLedgerShot(state, sceneApi) {
     setPlot(state, plot.id, { tilled: true, watered: true, cropId: crop, stage: 3 });
   }
 
-  sceneApi.cameraRig.sunsetOverride = 0.72;
+  sceneApi.particles.spawn('firefly', -2.0, 1.0, 0.8, 16);
+  sceneApi.particles.spawn('firefly', 6.2, 1.2, 0.6, 14);
+  sceneApi.particles.step(0.18);
+  sceneApi.cameraRig.sunsetOverride = 1.08;
   sceneApi.cameraRig.zoom = 1.04;
 }

@@ -172,20 +172,26 @@ export function getCurrentDayInfo(state) {
 }
 
 export function getHotbarSlots(state) {
-  const produceOrder = ['wheat', 'tomato', 'pumpkin', 'melon', 'berry', 'turnip', 'eggs', 'wool'];
-  const activeProduce = produceOrder
-    .filter((id) => (state.inventory.produce[id] ?? 0) > 0)
-    .slice(0, 3);
-  while (activeProduce.length < 3) {
-    const fallback = produceOrder.find((id) => !activeProduce.includes(id));
-    if (!fallback) break;
-    activeProduce.push(fallback);
-  }
-
   const dayInfo = getCurrentDayInfo(state);
   const seasonSeeds = CROP_ORDER.filter((id) => isCropInSeason(id, dayInfo.season));
   const extraSeeds = CROP_ORDER.filter((id) => !seasonSeeds.includes(id));
   const seedSlots = [...seasonSeeds, ...extraSeeds].slice(0, 3);
+  const seedSet = new Set(seedSlots);
+
+  // Prioritize animal goods and crops NOT already shown as seeds in slots 4-6
+  const produceOrder = ['eggs', 'wool', 'berry', 'melon', 'pumpkin', 'tomato', 'wheat', 'turnip'];
+  const distinctFirst = produceOrder.filter((id) => !seedSet.has(id));
+  const remaining = produceOrder.filter((id) => seedSet.has(id));
+  const prioritized = [...distinctFirst, ...remaining];
+
+  const activeProduce = prioritized
+    .filter((id) => (state.inventory.produce[id] ?? 0) > 0)
+    .slice(0, 3);
+  while (activeProduce.length < 3) {
+    const fallback = prioritized.find((id) => !activeProduce.includes(id));
+    if (!fallback) break;
+    activeProduce.push(fallback);
+  }
 
   return [
     { kind: 'tool', id: 'hoe', label: state.upgrades.copper_hoe ? 'Copper Hoe' : 'Iron Hoe', key: '1', count: null },
@@ -194,7 +200,7 @@ export function getHotbarSlots(state) {
     ...seedSlots.map((cropId, idx) => ({
       kind: 'seed',
       id: cropId,
-      label: getCropSpec(cropId).name,
+      label: `${getCropSpec(cropId).name} Seed`,
       key: String(4 + idx),
       count: state.inventory.seeds[cropId] ?? 0,
     })),
