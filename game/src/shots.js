@@ -57,12 +57,13 @@ function setupCoverShot(state, sceneApi) {
   state.upgrades.brass_can = true;
   state.upgrades.brass_sprinkler = true;
   state.millJobs = [{ recipeId: 'flour', daysLeft: 0, ready: true }];
+  state.hivesReady = 1;
   state.contractIndex = 0;
   state.activeModal = null;
   state.bannerTimer = 0;
 
   state.inventory.seeds = { turnip: 8, wheat: 5, tomato: 4, pumpkin: 3, melon: 0, berry: 0 };
-  state.inventory.produce = { flour: 2, eggs: 3, wool: 2, wheat: 4, tomato: 0, turnip: 0, pumpkin: 0, melon: 0, berry: 0, cloth: 0, jam: 0 };
+  state.inventory.produce = { flour: 2, honey: 1, eggs: 3, wool: 2, wheat: 4, tomato: 0, turnip: 0, pumpkin: 0, melon: 0, berry: 0, cloth: 0, jam: 0 };
 
   // Rich variety across all 24 Valley Meadow plots (tilled, watered, 4 growth stages)
   const layout = [
@@ -115,6 +116,7 @@ function setupCoverShot(state, sceneApi) {
   state.animals[3].z = 4.5;
 
   sceneApi.particles.spawn('water', 0.25, 0.3, 2.2, 18);
+  sceneApi.particles.spawn('water', 5.85, 0.55, -8.3, 14);
   for (const anchor of SPRINKLER_ANCHORS) {
     if (anchor.gridId === 'main') sceneApi.particles.spawn('sprinkler', anchor.x, anchor.y + 0.45, anchor.z, 12);
   }
@@ -138,12 +140,14 @@ function setupMarketShot(state, sceneApi) {
   state.upgrades.brass_sprinkler = true;
   state.upgrades.east_terrace = true;
   state.millJobs = [{ recipeId: 'cloth', daysLeft: 0, ready: true }, { recipeId: 'jam', daysLeft: 1, ready: false }];
+  state.hivesReady = 1;
+  state.starProduce = { melon: 4, eggs: 2 };
   state.contractIndex = 1;
   state.activeModal = 'market';
   state.bannerTimer = 0;
 
   state.inventory.seeds = { turnip: 0, wheat: 6, tomato: 4, pumpkin: 3, melon: 7, berry: 0 };
-  state.inventory.produce = { melon: 4, eggs: 4, wool: 2, wheat: 6, tomato: 3, turnip: 0, pumpkin: 0, berry: 0, flour: 1, cloth: 0, jam: 0 };
+  state.inventory.produce = { melon: 4, eggs: 4, wool: 2, wheat: 6, tomato: 3, turnip: 0, pumpkin: 0, berry: 0, flour: 1, cloth: 0, jam: 0, honey: 0 };
 
   for (const plot of state.plots) {
     plot.unlocked = true;
@@ -163,6 +167,7 @@ function setupMarketShot(state, sceneApi) {
   state.hoveredPlotId = 'terrace-1-0';
 
   sceneApi.particles.spawn('sprinkler', SPRINKLER_ANCHORS[3].x, SPRINKLER_ANCHORS[3].y + 0.45, SPRINKLER_ANCHORS[3].z, 12);
+  sceneApi.particles.spawn('water', 5.85, 0.55, -8.3, 12);
   sceneApi.particles.step(0.18);
   // Shift camera right so the Bridge & unlocked East Terrace (Star-Melons!) center cleanly in the left 68%
   sceneApi.cameraRig.panX = 7.6;
@@ -186,13 +191,15 @@ function setupSunsetShot(state, sceneApi) {
   state.upgrades.extra_hen = true;
   state.upgrades.extra_sheep = true;
   state.millJobs = [{ recipeId: 'jam', daysLeft: 1, ready: false }];
+  state.hivesReady = 1;
+  state.starProduce = { berry: 8, pumpkin: 5 };
   state.contractIndex = 2;
   state.animals.push(createAnimal('sheep-3', 'sheep', -9.2, 2.6, 0.5));
   state.activeModal = null;
   state.bannerTimer = 0;
 
   state.inventory.seeds = { turnip: 4, wheat: 5, tomato: 0, pumpkin: 4, melon: 0, berry: 6 };
-  state.inventory.produce = { berry: 8, eggs: 4, wool: 3, pumpkin: 5, wheat: 6, jam: 1, turnip: 0, tomato: 0, melon: 0, flour: 0, cloth: 0 };
+  state.inventory.produce = { berry: 8, eggs: 4, wool: 3, pumpkin: 5, wheat: 6, jam: 1, honey: 1, turnip: 0, tomato: 0, melon: 0, flour: 0, cloth: 0 };
 
   for (const plot of state.plots) {
     plot.unlocked = true;
@@ -222,9 +229,10 @@ function setupSunsetShot(state, sceneApi) {
   state.farmer.actionTimer = 0.22;
   state.hoveredPlotId = 'main-2-4';
 
-  pushPopup(state, '+240g', 2.4, 1.35, 2.65, '#ffe066');
-  pushPopup(state, '+4 Frost-Berry', 1.45, 2.25, 1.5, '#fff6d1');
+  pushPopup(state, '+300g ★', 2.4, 1.35, 2.65, '#ffe066');
+  pushPopup(state, '+4 ★Frost-Berry', 1.45, 2.25, 1.5, '#fff6d1');
   sceneApi.particles.spawn('harvest', 1.55, 0.55, 2.25, 24, '#ffe169');
+  sceneApi.particles.spawn('water', 5.85, 0.55, -8.3, 14);
   sceneApi.particles.spawn('firefly', 0.4, 1.0, 0.6, 10);
   sceneApi.particles.spawn('firefly', 8.5, 1.2, 0.2, 8);
   sceneApi.particles.spawn('smoke', -8.55, 4.9, -6.75, 6);
@@ -274,6 +282,7 @@ function setupLedgerShot(state, sceneApi) {
 
   sceneApi.particles.spawn('firefly', -2.0, 1.0, 0.8, 16);
   sceneApi.particles.spawn('firefly', 6.2, 1.2, 0.6, 14);
+  sceneApi.particles.spawn('water', 5.85, 0.55, -8.3, 12);
   sceneApi.particles.step(0.18);
   sceneApi.cameraRig.sunsetOverride = 1.08;
   sceneApi.cameraRig.zoom = 1.04;

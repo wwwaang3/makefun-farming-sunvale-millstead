@@ -24,6 +24,7 @@ export const PRODUCE_CATALOG = {
   flour: { id: 'flour', name: 'Artisan Flour', basePrice: 220 },
   cloth: { id: 'cloth', name: 'Fine Cloth', basePrice: 280 },
   jam: { id: 'jam', name: 'Crystal Jam', basePrice: 340 },
+  honey: { id: 'honey', name: 'Clover Honey', basePrice: 260 },
 };
 
 export const CONTRACT_POOL = [
@@ -68,12 +69,13 @@ export function getDayForecast(calendar, totalDay) {
   return calendar[Math.max(0, Math.min(calendar.length - 1, totalDay - 1))];
 }
 
-export function getProducePrice(produceId, dayInfo, upgrades) {
+export function getProducePrice(produceId, dayInfo, upgrades, isStar = false) {
   const item = PRODUCE_CATALOG[produceId];
   if (!item) return 0;
   let price = item.basePrice;
   if (dayInfo?.isFair && dayInfo.fairCropId === produceId) price = Math.round(price * 1.45);
   if (upgrades?.silver_scythe && getCropSpec(produceId)) price = Math.round(price * 1.2);
+  if (isStar) price = Math.round(price * 1.25);
   return price;
 }
 

@@ -5,10 +5,13 @@
 import {
   advanceDay,
   buySeeds,
+  collectApiaryHoney,
   collectMillJobs,
   createFarmWorld,
   deliverContract,
+  loadSavedState,
   purchaseUpgrade,
+  saveGameState,
   sellAllProduce,
   sellProduceItem,
   startMillJob,
@@ -27,7 +30,7 @@ function bootSunvaleMillstead() {
   const sleepVeil = document.getElementById('sleep-veil');
 
   const { shot, seed } = parseShotParams(window.location.search);
-  let state = createFarmWorld(seed);
+  let state = shot ? createFarmWorld(seed) : loadSavedState(seed);
 
   const audio = createAudioEngine();
   const sceneApi = createFarmScene(sceneRoot, popupLayer);
@@ -36,50 +39,29 @@ function bootSunvaleMillstead() {
     applyShotPreset(state, sceneApi, shot);
   }
 
+  const persist = () => { if (!shot) saveGameState(state); };
   const hudCallbacks = {
     onToggleModal(modalName) {
       state.activeModal = state.activeModal === modalName ? null : modalName;
-      if (state.activeModal === 'market') {
-        sceneApi.cameraRig.panX = 7.2;
-      } else {
-        sceneApi.cameraRig.panX = 0;
-      }
+      sceneApi.cameraRig.panX = state.activeModal === 'market' ? 7.2 : 0;
     },
-    onEndDay() {
-      advanceDay(state);
-    },
-    onToggleSfx() {
-      audio.toggleMute();
-    },
-    onSelectSlot(slotIdx) {
-      state.selectedSlot = slotIdx;
-    },
-    onBuySeed(cropId, qty) {
-      buySeeds(state, cropId, qty);
-    },
-    onSellProduce(prodId, qty) {
-      sellProduceItem(state, prodId, qty);
-    },
-    onSellAll() {
-      sellAllProduce(state);
-    },
-    onBuyUpgrade(upgradeId) {
-      purchaseUpgrade(state, upgradeId);
-    },
-    onStartMill(recipeId) {
-      return startMillJob(state, recipeId);
-    },
-    onCollectMill() {
-      return collectMillJobs(state);
-    },
-    onDeliverContract() {
-      return deliverContract(state);
-    },
+    onEndDay() { advanceDay(state); persist(); },
+    onToggleSfx() { audio.toggleMute(); },
+    onSelectSlot(slotIdx) { state.selectedSlot = slotIdx; },
+    onBuySeed(cropId, qty) { buySeeds(state, cropId, qty); persist(); },
+    onSellProduce(prodId, qty) { sellProduceItem(state, prodId, qty); persist(); },
+    onSellAll() { sellAllProduce(state); persist(); },
+    onBuyUpgrade(upgradeId) { purchaseUpgrade(state, upgradeId); persist(); },
+    onStartMill(recipeId) { const ok = startMillJob(state, recipeId); persist(); return ok; },
+    onCollectMill() { const n = collectMillJobs(state); persist(); return n; },
+    onCollectHoney() { const n = collectApiaryHoney(state); persist(); return n; },
+    onDeliverContract() { const ok = deliverContract(state); persist(); return ok; },
     onNewSeason() {
       state = createFarmWorld(seed + 1);
       sceneApi.cameraRig.panX = 0;
       sceneApi.cameraRig.sunsetOverride = null;
       window.__farmState = state;
+      persist();
     },
     isMuted: () => audio.isMuted(),
   };
@@ -109,16 +91,20 @@ function bootSunvaleMillstead() {
   }
 
   let lastTime = performance.now();
+  let saveTimer = 0;
   function frame(now) {
     const dt = Math.min(0.05, Math.max(0.001, (now - lastTime) / 1000));
     lastTime = now;
 
     if (!shot) {
       const move = input.readMoveVector();
-      for (const evt of state.events) {
-        audio.playEvent(evt.kind);
-      }
+      for (const evt of state.events) audio.playEvent(evt.kind);
       stepFarmWorld(state, dt, move);
+      saveTimer += dt;
+      if (saveTimer >= 4) {
+        saveTimer = 0;
+        saveGameState(state);
+      }
     }
 
     sleepVeil.style.backgroundColor = `rgba(28, 17, 10, ${(state.daySleepFlash * 0.55).toFixed(3)})`;

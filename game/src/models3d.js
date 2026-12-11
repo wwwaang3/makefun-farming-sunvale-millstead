@@ -10,6 +10,7 @@ const box = (w, h, d) => new THREE.BoxGeometry(w, h, d);
 const cyl = (rt, rb, h, s = 8) => new THREE.CylinderGeometry(rt, rb, h, s);
 const sph = (r, w = 10, h = 8, ...rest) => new THREE.SphereGeometry(r, w, h, ...rest);
 const cone = (r, h, s = 7) => new THREE.ConeGeometry(r, h, s);
+const dod = (r) => new THREE.DodecahedronGeometry(r, 0);
 
 function put(parent, geo, material, x = 0, y = 0, z = 0, rx = 0, ry = 0, rz = 0) {
   const m = new THREE.Mesh(geo, material);
@@ -188,13 +189,12 @@ function buildMidGrowthModel(group, cropId) {
     const stakeMat = mat('#9c6e42', 0.8);
     for (const sx of [-0.36, 0.36]) put(group, cyl(0.03, 0.035, 0.88, 6), stakeMat, sx, 0.44, 0);
     put(group, cyl(0.024, 0.024, 0.92, 6), stakeMat, 0, 0.66, 0, 0, 0, Math.PI * 0.5);
-    for (let i = 0; i < 6; i++) put(group, new THREE.DodecahedronGeometry(0.18, 0), i % 2 === 0 ? leafMat : lightLeafMat, i % 2 === 0 ? -0.22 : 0.22, 0.26 + Math.floor(i / 2) * 0.18, ((i % 3) - 1) * 0.14);
+    for (let i = 0; i < 6; i++) put(group, dod(0.18), i % 2 === 0 ? leafMat : lightLeafMat, i % 2 === 0 ? -0.22 : 0.22, 0.26 + Math.floor(i / 2) * 0.18, ((i % 3) - 1) * 0.14);
     return;
   }
   for (const [cx, cz] of [[-0.3, -0.25], [0.3, -0.25], [-0.28, 0.28], [0.28, 0.28]]) {
-    const crown = put(group, new THREE.DodecahedronGeometry(0.24, 0), leafMat, cx, 0.22, cz);
-    crown.scale.set(1.1, 0.72, 1.1);
-    put(group, new THREE.DodecahedronGeometry(0.15, 0), lightLeafMat, cx, 0.38, cz);
+    put(group, dod(0.24), leafMat, cx, 0.22, cz).scale.set(1.1, 0.72, 1.1);
+    put(group, dod(0.15), lightLeafMat, cx, 0.38, cz);
   }
 }
 
@@ -202,8 +202,7 @@ function buildRipeCropModel(group, cropId, textures) {
   if (cropId === 'turnip') {
     const bulbMat = mat('#e7567c', 0.46), tipMat = mat('#f5eedc', 0.6), plumeMat = mat('#4da342', 0.65);
     for (const [px, pz] of [[-0.32, -0.26], [0.3, -0.22], [0, 0.3]]) {
-      const b = put(group, sph(0.21, 12, 10), bulbMat, px, 0.15, pz);
-      b.scale.set(1, 0.88, 1);
+      put(group, sph(0.21, 12, 10), bulbMat, px, 0.15, pz).scale.set(1, 0.88, 1);
       put(group, sph(0.18, 10, 8), tipMat, px, 0.08, pz);
       for (let k = 0; k < 3; k++) put(group, cone(0.08, 0.36, 6), plumeMat, px + (k - 1) * 0.08, 0.42, pz, 0, 0, (k - 1) * -0.35);
     }
@@ -222,7 +221,7 @@ function buildRipeCropModel(group, cropId, textures) {
     const stakeMat = mat('#916138', 0.8), vineMat = mat('#408c38', 0.68), tomMat = mat('#e53629', 0.28, 0.05);
     for (const sx of [-0.42, 0.42]) put(group, cyl(0.034, 0.038, 1.06, 6), stakeMat, sx, 0.53, 0);
     put(group, cyl(0.026, 0.026, 1.02, 6), stakeMat, 0, 0.86, 0, 0, 0, Math.PI * 0.5);
-    for (let i = 0; i < 5; i++) put(group, new THREE.DodecahedronGeometry(0.24, 0), vineMat, (i - 2) * 0.19, 0.42 + (i % 2) * 0.2, i % 2 === 0 ? 0.08 : -0.08);
+    for (let i = 0; i < 5; i++) put(group, dod(0.24), vineMat, (i - 2) * 0.19, 0.42 + (i % 2) * 0.2, i % 2 === 0 ? 0.08 : -0.08);
     for (const [bx, by, bz] of [[-0.28, 0.62, 0.24], [0.05, 0.74, 0.22], [0.32, 0.54, 0.23], [-0.14, 0.34, 0.25], [0.24, 0.32, -0.21], [-0.24, 0.56, -0.22]]) {
       put(group, sph(0.115, 10, 10), tomMat, bx, by, bz);
     }
@@ -231,11 +230,10 @@ function buildRipeCropModel(group, cropId, textures) {
   if (cropId === 'pumpkin') {
     const gourdMat = mat('#f27a1d', 0.46), leafMat = mat('#4b8f3c', 0.72), stemMat = mat('#4e6e2b', 0.8);
     for (const [px, pz, pr] of [[-0.24, -0.15, 0.33], [0.27, 0.24, 0.27]]) {
-      const g = put(group, sph(pr, 12, 10), gourdMat, px, pr * 0.72, pz);
-      g.scale.set(1.15, 0.78, 1.15);
+      put(group, sph(pr, 12, 10), gourdMat, px, pr * 0.72, pz).scale.set(1.15, 0.78, 1.15);
       put(group, cyl(0.03, 0.055, 0.16, 6), stemMat, px, pr * 1.44, pz, 0, 0, 0.25);
     }
-    for (const [lx, lz] of [[-0.4, 0.34], [0.36, -0.35]]) put(group, new THREE.DodecahedronGeometry(0.2, 0), leafMat, lx, 0.12, lz).scale.set(1.2, 0.45, 1.2);
+    for (const [lx, lz] of [[-0.4, 0.34], [0.36, -0.35]]) put(group, dod(0.2), leafMat, lx, 0.12, lz).scale.set(1.2, 0.45, 1.2);
     return;
   }
   if (cropId === 'melon') {
@@ -244,7 +242,7 @@ function buildRipeCropModel(group, cropId, textures) {
     for (const [mx, mz, mr] of [[-0.24, 0.14, 0.29], [0.26, -0.22, 0.24]]) {
       put(group, sph(mr, 14, 10), melonMat, mx, mr * 0.84, mz).scale.set(1.18, 0.92, 0.95);
     }
-    for (const [lx, lz] of [[-0.36, -0.34], [0.36, 0.34]]) put(group, new THREE.DodecahedronGeometry(0.2, 0), leafMat, lx, 0.1, lz).scale.set(1.2, 0.42, 1.2);
+    for (const [lx, lz] of [[-0.36, -0.34], [0.36, 0.34]]) put(group, dod(0.2), leafMat, lx, 0.1, lz).scale.set(1.2, 0.42, 1.2);
     return;
   }
   const darkTeal = mat('#24635d', 0.65), frostLeaf = mat('#368776', 0.62), aquaTip = mat('#72c6b6', 0.52);
@@ -267,26 +265,21 @@ export function buildFarmhouseCottage(textures) {
   const roofMat = new THREE.MeshStandardMaterial({ map: textures.terracotta, roughness: 0.72 });
   const windowGlowMat = mat('#ffcf6e', 0.3, 0.0, { emissive: '#ffab38', emissiveIntensity: 0.85 });
 
-  put(cottage, new THREE.BoxGeometry(4.4, 0.45, 3.6), stoneMat, 0, 0.22, 0);
-  put(cottage, new THREE.BoxGeometry(4.1, 2.25, 3.3), plasterMat, 0, 1.55, 0);
-  for (const cx of [-2.02, 0, 2.02]) put(cottage, new THREE.BoxGeometry(0.16, 2.3, 3.38), beamMat, cx, 1.55, 0);
-
-  const roofPrism = put(cottage, new THREE.ConeGeometry(3.25, 1.85, 4), roofMat, 0, 3.55, 0, 0, Math.PI * 0.25, 0);
-  roofPrism.scale.set(1.18, 1.0, 0.96);
-
-  put(cottage, new THREE.BoxGeometry(0.65, 2.4, 0.65), stoneMat, -1.35, 3.5, -0.8);
-  put(cottage, new THREE.BoxGeometry(2.1, 0.25, 1.25), mat('#8a5934', 0.8), 0.35, 0.14, 2.15);
-  put(cottage, new THREE.BoxGeometry(2.2, 0.14, 1.35), roofMat, 0.35, 2.05, 2.15, 0.24, 0, 0);
-  put(cottage, new THREE.BoxGeometry(0.82, 1.48, 0.12), mat('#6b4126', 0.72), 0.35, 1.18, 1.66);
-  put(cottage, new THREE.BoxGeometry(0.75, 0.72, 0.12), windowGlowMat, -1.08, 1.52, 1.66);
-  put(cottage, new THREE.BoxGeometry(0.75, 0.72, 0.12), windowGlowMat, 1.42, 1.52, 1.66);
-  put(cottage, new THREE.BoxGeometry(0.12, 0.72, 0.8), windowGlowMat, 2.06, 1.58, 0.1);
-  put(cottage, new THREE.SphereGeometry(0.13, 10, 10), windowGlowMat, 1.1, 1.68, 2.68);
-  put(cottage, new THREE.CylinderGeometry(0.05, 0.06, 1.78, 8), beamMat, 1.1, 1.0, 2.68);
-  put(cottage, new THREE.BoxGeometry(0.88, 0.22, 0.26), beamMat, -1.08, 1.04, 1.76);
-  for (let i = 0; i < 4; i++) {
-    put(cottage, new THREE.SphereGeometry(0.09, 6, 6), mat(i % 2 === 0 ? '#e85b48' : '#f7cd52', 0.6), -1.32 + i * 0.16, 1.2, 1.78);
+  put(cottage, box(4.4, 0.45, 3.6), stoneMat, 0, 0.22, 0);
+  put(cottage, box(4.1, 2.25, 3.3), plasterMat, 0, 1.55, 0);
+  for (const cx of [-2.02, 0, 2.02]) put(cottage, box(0.16, 2.3, 3.38), beamMat, cx, 1.55, 0);
+  put(cottage, cone(3.25, 1.85, 4), roofMat, 0, 3.55, 0, 0, Math.PI * 0.25, 0).scale.set(1.18, 1, 0.96);
+  put(cottage, box(0.65, 2.4, 0.65), stoneMat, -1.35, 3.5, -0.8);
+  put(cottage, box(2.1, 0.25, 1.25), mat('#8a5934', 0.8), 0.35, 0.14, 2.15);
+  put(cottage, box(2.2, 0.14, 1.35), roofMat, 0.35, 2.05, 2.15, 0.24, 0, 0);
+  put(cottage, box(0.82, 1.48, 0.12), mat('#6b4126', 0.72), 0.35, 1.18, 1.66);
+  for (const [wx, wy, wz, dx, dz] of [[-1.08, 1.52, 1.66, 0.75, 0.12], [1.42, 1.52, 1.66, 0.75, 0.12], [2.06, 1.58, 0.1, 0.12, 0.8]]) {
+    put(cottage, box(dx, 0.72, dz), windowGlowMat, wx, wy, wz);
   }
+  put(cottage, sph(0.13, 10, 10), windowGlowMat, 1.1, 1.68, 2.68);
+  put(cottage, cyl(0.05, 0.06, 1.78, 8), beamMat, 1.1, 1, 2.68);
+  put(cottage, box(0.88, 0.22, 0.26), beamMat, -1.08, 1.04, 1.76);
+  for (let i = 0; i < 4; i++) put(cottage, sph(0.09, 6, 6), mat(i % 2 === 0 ? '#e85b48' : '#f7cd52', 0.6), -1.32 + i * 0.16, 1.2, 1.78);
   enableShadows(cottage, true, true);
   return { group: cottage, windowMat: windowGlowMat, chimneyTop: new THREE.Vector3(-1.35, 4.8, -0.8) };
 }
@@ -305,67 +298,85 @@ export function buildWatermillAndBrook(textures) {
     transparent: true,
     opacity: 0.86,
   });
-  const brook = put(group, new THREE.BoxGeometry(2.75, 0.16, 22), waterMat, 5.85, -0.06, 0.2);
+  const brook = put(group, box(2.75, 0.16, 22), waterMat, 5.85, -0.06, 0.2);
 
   const pebbleMat = mat('#948b7c', 0.82);
   for (let i = 0; i < 24; i++) {
-    const stone = put(group, new THREE.DodecahedronGeometry(0.24 + (i % 3) * 0.08, 0), pebbleMat, 5.85 + (i % 2 === 0 ? -1.42 : 1.42), 0.04, -9 + i * 0.82);
-    stone.scale.set(1.2, 0.6, 1.1);
+    put(group, dod(0.24 + (i % 3) * 0.08), pebbleMat, 5.85 + (i % 2 === 0 ? -1.42 : 1.42), 0.04, -9 + i * 0.82).scale.set(1.2, 0.6, 1.1);
   }
 
-  const reedMat = mat('#4e8f3d', 0.75);
-  const cattailMat = mat('#663e22', 0.88);
+  const reedMat = mat('#4e8f3d', 0.75), cattailMat = mat('#663e22', 0.88);
   for (const [rx, rz] of [[4.55, -1.6], [4.62, 3.6], [7.15, -2.5], [7.1, 4.4]]) {
     for (let k = 0; k < 3; k++) {
       const ox = (k - 1) * 0.14;
-      put(group, new THREE.CylinderGeometry(0.02, 0.028, 0.72 + k * 0.08, 5), reedMat, rx + ox, 0.34, rz + (k % 2) * 0.1);
+      put(group, cyl(0.02, 0.028, 0.72 + k * 0.08, 5), reedMat, rx + ox, 0.34, rz + (k % 2) * 0.1);
       if (k !== 1) put(group, new THREE.CapsuleGeometry(0.042, 0.14, 4, 6), cattailMat, rx + ox, 0.68, rz + (k % 2) * 0.1);
     }
   }
 
-  const padMat = mat('#4aa14b', 0.65);
-  const lotusMat = mat('#ffe8ef', 0.5);
+  const padMat = mat('#4aa14b', 0.65), lotusMat = mat('#ffe8ef', 0.5);
   for (const [lx, lz, bloom] of [[5.35, -0.5, true], [6.25, 3.2, false], [5.45, 4.6, true]]) {
-    put(group, new THREE.CylinderGeometry(0.24, 0.24, 0.025, 12, 1, false, 0.25, Math.PI * 1.85), padMat, lx, 0.03, lz);
-    if (bloom) {
-      const fl = put(group, new THREE.SphereGeometry(0.085, 8, 6), lotusMat, lx, 0.07, lz);
-      fl.scale.set(1.2, 0.65, 1.2);
-    }
+    put(group, cyl(0.24, 0.24, 0.025, 12, 1, false), padMat, lx, 0.03, lz);
+    if (bloom) put(group, sph(0.085, 8, 6), lotusMat, lx, 0.07, lz).scale.set(1.2, 0.65, 1.2);
   }
 
-  const foamRing = put(group, new THREE.RingGeometry(0.32, 0.64, 16), new THREE.MeshBasicMaterial({ color: '#ecfbff', transparent: true, opacity: 0.7 }), 5.98, 0.04, -5.1, -Math.PI * 0.5);
+  const foamRing = put(group, new THREE.RingGeometry(0.32, 0.64, 16), new THREE.MeshBasicMaterial({ color: '#ecfbff', transparent: true, opacity: 0.72 }), 5.98, 0.04, -5.1, -Math.PI * 0.5);
   const glintMat = new THREE.MeshBasicMaterial({ color: '#fff3ba', transparent: true, opacity: 0.55 });
-  for (const [gx, gz] of [[5.55, -2.2], [6.15, 0.1], [5.7, 3.8]]) {
-    const g = put(group, new THREE.BoxGeometry(0.45, 0.02, 0.14), glintMat, gx, 0.03, gz);
-    g.castShadow = false;
-  }
+  for (const [gx, gz] of [[5.55, -2.2], [6.15, 0.1], [5.7, 3.8]]) put(group, box(0.45, 0.02, 0.14), glintMat, gx, 0.03, gz).castShadow = false;
 
+  // Rocky Slate Cliff & Multi-Tier Foamy Waterfall feeding Mill Brook
+  const cliff = new THREE.Group();
+  cliff.position.set(6.25, 0, -9.4);
+  const slateA = mat('#5c646c', 0.88), slateB = mat('#4a5158', 0.9), mossMat = mat('#4f9343', 0.8);
+  for (const [cx, cy, cz, r, m, sx, sy, sz] of [
+    [-1.7, 1.4, -0.4, 1.4, slateA, 1.2, 1.8, 1.1], [1.75, 1.5, -0.3, 1.45, slateA, 1.25, 1.9, 1.1],
+    [0, 1.9, -1.35, 1.65, slateB, 1.7, 2.3, 1.1], [-2.5, 0.75, 0.55, 0.95, slateB, 1.1, 1.1, 1],
+    [2.5, 0.8, 0.6, 0.95, slateB, 1.1, 1.1, 1], [0, 3.7, -1.65, 1.35, slateA, 1.8, 0.9, 1.1],
+  ]) put(cliff, dod(r), m, cx, cy, cz).scale.set(sx, sy, sz);
+  for (const [mx, my, mz] of [[-1.6, 3, -0.4], [1.7, 3.1, -0.3], [0, 4.45, -1.4]]) {
+    put(cliff, dod(0.55), mossMat, mx, my, mz).scale.set(1.5, 0.45, 1.2);
+  }
+  const fallMat = new THREE.MeshStandardMaterial({ map: textures.waterBump, color: '#64d8ec', emissive: '#227c99', emissiveIntensity: 0.25, roughness: 0.15, transparent: true, opacity: 0.9 });
+  put(cliff, box(1.55, 2.25, 0.35), fallMat, 0, 2.95, -0.32, 0.36, 0, 0);
+  put(cliff, box(1.7, 2.3, 0.32), fallMat, 0, 1.05, 0.52, 0.18, 0, 0);
+  const foamMat = new THREE.MeshBasicMaterial({ color: '#effcff', transparent: true, opacity: 0.85 });
+  for (const [fx, fy, fz, fr] of [[-0.5, 0.12, 1.05, 0.28], [0.1, 0.14, 1.15, 0.34], [0.55, 0.12, 1.02, 0.26], [0, 1.85, 0.35, 0.25]]) {
+    put(cliff, sph(fr, 8, 6), foamMat, fx, fy, fz).scale.set(1.3, 0.55, 1.2);
+  }
+  group.add(cliff);
+
+  // Arched wooden bridge + vine-and-blossom Garden Archway
   const bridge = new THREE.Group();
   bridge.position.set(5.85, 0.28, 1.35);
-  for (let i = -4; i <= 4; i++) {
-    put(bridge, new THREE.BoxGeometry(0.42, 0.1, 1.85), woodMat, i * 0.44, Math.cos((i / 4) * Math.PI * 0.5) * 0.26, 0, 0, 0, -(i / 4) * 0.14);
+  for (let i = -4; i <= 4; i++) put(bridge, box(0.42, 0.1, 1.85), woodMat, i * 0.44, Math.cos((i / 4) * Math.PI * 0.5) * 0.26, 0, 0, 0, -(i / 4) * 0.14);
+  for (const px of [-1.5, 0, 1.5]) for (const pz of [-0.84, 0.84]) put(bridge, cyl(0.055, 0.06, 0.78, 8), woodMat, px, 0.42, pz);
+  for (const rz of [-0.84, 0.84]) put(bridge, box(3.2, 0.08, 0.08), woodMat, 0, 0.78, rz);
+  for (const pz of [-0.9, 0.9]) put(bridge, cyl(0.07, 0.08, 2.05, 8), woodMat, 0, 1.12, pz);
+  put(bridge, new THREE.TorusGeometry(0.92, 0.07, 6, 14, Math.PI), woodMat, 0, 2.1, 0, 0, Math.PI * 0.5, 0);
+  const vineMat = mat('#4ca346', 0.7);
+  for (let i = 0; i < 9; i++) {
+    const t = (i / 8) * Math.PI;
+    const vx = 0, vy = 2.1 + Math.sin(t) * 0.95, vz = Math.cos(t) * 0.95;
+    put(bridge, sph(0.14, 7, 6), vineMat, vx, vy, vz);
+    if (i % 2 === 0) put(bridge, sph(0.08, 6, 6), mat(i % 4 === 0 ? '#f69eb4' : '#ffe066', 0.5), vx + 0.06, vy + 0.08, vz);
   }
-  for (const px of [-1.5, 0, 1.5]) {
-    for (const pz of [-0.84, 0.84]) put(bridge, new THREE.CylinderGeometry(0.055, 0.06, 0.78, 8), woodMat, px, 0.42, pz);
-  }
-  for (const rz of [-0.84, 0.84]) put(bridge, new THREE.BoxGeometry(3.2, 0.08, 0.08), woodMat, 0, 0.78, rz);
   group.add(bridge);
 
   const mill = new THREE.Group();
   mill.position.set(4.5, 0, -5.1);
-  put(mill, new THREE.BoxGeometry(2.7, 1.25, 2.7), stoneMat, 0, 0.62, 0);
-  put(mill, new THREE.BoxGeometry(2.55, 1.45, 2.55), mat('#f2e6cf', 0.82), 0, 1.95, 0);
-  put(mill, new THREE.ConeGeometry(2.25, 1.55, 4), roofMat, 0, 3.4, 0, 0, Math.PI * 0.25, 0);
-  put(mill, new THREE.BoxGeometry(0.6, 0.6, 0.12), mat('#ffcf6e', 0.35, 0, { emissive: '#ffaa33', emissiveIntensity: 0.75 }), 0, 1.9, 1.3);
+  put(mill, box(2.7, 1.25, 2.7), stoneMat, 0, 0.62, 0);
+  put(mill, box(2.55, 1.45, 2.55), mat('#f2e6cf', 0.82), 0, 1.95, 0);
+  put(mill, cone(2.25, 1.55, 4), roofMat, 0, 3.4, 0, 0, Math.PI * 0.25, 0);
+  put(mill, box(0.6, 0.6, 0.12), mat('#ffcf6e', 0.35, 0, { emissive: '#ffaa33', emissiveIntensity: 0.75 }), 0, 1.9, 1.3);
 
   const wheelPivot = new THREE.Group();
   wheelPivot.position.set(1.48, 1.02, 0);
   put(wheelPivot, new THREE.TorusGeometry(0.98, 0.08, 8, 20), woodMat, 0, 0, 0, 0, Math.PI * 0.5, 0);
-  put(wheelPivot, new THREE.CylinderGeometry(0.11, 0.11, 0.62, 10), mat('#4b301b', 0.7), 0, 0, 0, 0, 0, Math.PI * 0.5);
+  put(wheelPivot, cyl(0.11, 0.11, 0.62, 10), mat('#4b301b', 0.7), 0, 0, 0, 0, 0, Math.PI * 0.5);
   for (let i = 0; i < 8; i++) {
     const a = (i / 8) * Math.PI * 2;
-    put(wheelPivot, new THREE.BoxGeometry(0.08, 1.95, 0.08), woodMat, 0, 0, 0, a, 0, 0);
-    put(wheelPivot, new THREE.BoxGeometry(0.45, 0.08, 0.26), woodMat, 0, Math.cos(a) * 0.96, Math.sin(a) * 0.96, a, 0, 0);
+    put(wheelPivot, box(0.08, 1.95, 0.08), woodMat, 0, 0, 0, a, 0, 0);
+    put(wheelPivot, box(0.45, 0.08, 0.26), woodMat, 0, Math.cos(a) * 0.96, Math.sin(a) * 0.96, a, 0, 0);
   }
   mill.add(wheelPivot);
   group.add(mill);
@@ -373,7 +384,7 @@ export function buildWatermillAndBrook(textures) {
   enableShadows(group, true, true);
   brook.castShadow = false;
   foamRing.castShadow = false;
-  return { group, wheelPivot, waterMat, foamRing };
+  return { group, wheelPivot, waterMat, fallMat, foamRing };
 }
 
 export function buildBarnAndPasture(textures) {
@@ -384,42 +395,34 @@ export function buildBarnAndPasture(textures) {
   const barn = new THREE.Group();
   barn.position.set(-10.8, 0, 1.4);
   barn.rotation.y = Math.PI * 0.45;
-  put(barn, new THREE.BoxGeometry(3.3, 2.2, 2.7), mat('#bf4d34', 0.76), 0, 1.1, 0);
-  const roof = put(barn, new THREE.ConeGeometry(2.55, 1.45, 4), mat('#5b3b28', 0.82), 0, 2.9, 0, 0, Math.PI * 0.25, 0);
-  roof.scale.set(1.18, 1, 1.0);
-  put(barn, new THREE.BoxGeometry(1.15, 1.45, 0.14), trimMat, 0, 0.74, 1.35);
-  put(barn, new THREE.BoxGeometry(0.95, 1.28, 0.18), mat('#613a21', 0.8), 0, 0.7, 1.35);
+  put(barn, box(3.3, 2.2, 2.7), mat('#bf4d34', 0.76), 0, 1.1, 0);
+  put(barn, cone(2.55, 1.45, 4), mat('#5b3b28', 0.82), 0, 2.9, 0, 0, Math.PI * 0.25, 0).scale.set(1.18, 1, 1);
+  put(barn, box(1.15, 1.45, 0.14), trimMat, 0, 0.74, 1.35);
+  put(barn, box(0.95, 1.28, 0.18), mat('#613a21', 0.8), 0, 0.7, 1.35);
   group.add(barn);
 
   const silo = new THREE.Group();
   silo.position.set(-10.1, 0, -1.55);
-  put(silo, new THREE.CylinderGeometry(0.76, 0.8, 2.75, 14), trimMat, 0, 1.38, 0);
-  put(silo, new THREE.SphereGeometry(0.78, 14, 10, 0, Math.PI * 2, 0, Math.PI * 0.52), mat('#c2683e', 0.55), 0, 2.75, 0);
-  put(silo, new THREE.CylinderGeometry(0.79, 0.79, 0.09, 14), mat('#69452c', 0.7), 0, 1.65, 0);
+  put(silo, cyl(0.76, 0.8, 2.75, 14), trimMat, 0, 1.38, 0);
+  put(silo, sph(0.78, 14, 10, 0, Math.PI * 2, 0, Math.PI * 0.52), mat('#c2683e', 0.55), 0, 2.75, 0);
+  put(silo, cyl(0.79, 0.79, 0.09, 14), mat('#69452c', 0.7), 0, 1.65, 0);
   group.add(silo);
 
   const hayMat = mat('#e7bd4b', 0.88);
   for (const [hx, hy, hz] of [[-9.6, 0.3, -0.35], [-9.1, 0.3, -0.4], [-9.35, 0.76, -0.38]]) {
-    put(group, new THREE.CylinderGeometry(0.32, 0.32, 0.56, 12), hayMat, hx, hy, hz, 0, 0, Math.PI * 0.5);
+    put(group, cyl(0.32, 0.32, 0.56, 12), hayMat, hx, hy, hz, 0, 0, Math.PI * 0.5);
   }
-  put(group, new THREE.BoxGeometry(1.25, 0.36, 0.52), fenceMat, -8.15, 0.18, 0.65);
-  put(group, new THREE.BoxGeometry(1.1, 0.08, 0.38), mat('#4cb7cd', 0.2), -8.15, 0.34, 0.65);
+  put(group, box(1.25, 0.36, 0.52), fenceMat, -8.15, 0.18, 0.65);
+  put(group, box(1.1, 0.08, 0.38), mat('#4cb7cd', 0.2), -8.15, 0.34, 0.65);
 
-  const railSpans = [
-    [-11.35, 0.0, -7.5, 0.0],
-    [-11.35, 6.15, -7.5, 6.15],
-    [-7.5, 0.0, -7.5, 2.3],
-    [-7.5, 3.6, -7.5, 6.15],
-    [-11.35, 0.0, -11.35, 6.15],
-  ];
+  const railSpans = [[-11.35, 0, -7.5, 0], [-11.35, 6.15, -7.5, 6.15], [-7.5, 0, -7.5, 2.3], [-7.5, 3.6, -7.5, 6.15], [-11.35, 0, -11.35, 6.15]];
   for (const [x1, z1, x2, z2] of railSpans) {
-    const len = Math.hypot(x2 - x1, z2 - z1);
-    const span = new THREE.Group();
+    const len = Math.hypot(x2 - x1, z2 - z1), span = new THREE.Group();
     span.position.set((x1 + x2) * 0.5, 0, (z1 + z2) * 0.5);
     span.rotation.y = Math.atan2(x2 - x1, z2 - z1);
-    for (const h of [0.34, 0.64]) put(span, new THREE.BoxGeometry(0.08, 0.08, len), fenceMat, 0, h, 0);
+    for (const h of [0.34, 0.64]) put(span, box(0.08, 0.08, len), fenceMat, 0, h, 0);
     const posts = Math.max(2, Math.round(len / 1.4));
-    for (let i = 0; i <= posts; i++) put(span, new THREE.CylinderGeometry(0.06, 0.07, 0.85, 6), fenceMat, 0, 0.42, -len * 0.5 + (i / posts) * len);
+    for (let i = 0; i <= posts; i++) put(span, cyl(0.06, 0.07, 0.85, 6), fenceMat, 0, 0.42, -len * 0.5 + (i / posts) * len);
     group.add(span);
   }
 
@@ -432,33 +435,23 @@ export function buildAnimalMesh(type) {
 
   if (type === 'hen') {
     const featherMat = mat('#e8a33e', 0.72);
-    const body = put(root, new THREE.SphereGeometry(0.24, 12, 10), featherMat, 0, 0.28, 0);
-    body.scale.set(0.9, 0.9, 1.2);
-    put(root, new THREE.SphereGeometry(0.13, 10, 10), featherMat, 0, 0.46, 0.18);
-    const comb = put(root, new THREE.SphereGeometry(0.065, 8, 8), mat('#df3b2f', 0.55), 0, 0.57, 0.19);
-    comb.scale.set(0.6, 1.2, 1.1);
-    put(root, new THREE.ConeGeometry(0.045, 0.1, 6), mat('#f5c036', 0.5), 0, 0.45, 0.31, Math.PI * 0.5, 0, 0);
-    put(root, new THREE.ConeGeometry(0.11, 0.22, 6), mat('#d1872a', 0.75), 0, 0.38, -0.24, -0.65, 0, 0);
-
-    const badge = put(root, new THREE.SphereGeometry(0.095, 10, 10), mat('#fff6cf', 0.35, 0.05, { emissive: '#ffd566', emissiveIntensity: 0.35 }), 0, 0.82, 0);
+    put(root, sph(0.24, 12, 10), featherMat, 0, 0.28, 0).scale.set(0.9, 0.9, 1.2);
+    put(root, sph(0.13, 10, 10), featherMat, 0, 0.46, 0.18);
+    put(root, sph(0.065, 8, 8), mat('#df3b2f', 0.55), 0, 0.57, 0.19).scale.set(0.6, 1.2, 1.1);
+    put(root, cone(0.045, 0.1, 6), mat('#f5c036', 0.5), 0, 0.45, 0.31, Math.PI * 0.5, 0, 0);
+    put(root, cone(0.11, 0.22, 6), mat('#d1872a', 0.75), 0, 0.38, -0.24, -0.65, 0, 0);
+    const badge = put(root, sph(0.095, 10, 10), mat('#fff6cf', 0.35, 0.05, { emissive: '#ffd566', emissiveIntensity: 0.35 }), 0, 0.82, 0);
     badge.scale.set(0.85, 1.15, 0.85);
     root.userData.productBadge = badge;
   } else {
-    const woolMat = mat('#fbf7ea', 0.92);
-    const faceMat = mat('#40352e', 0.78);
+    const woolMat = mat('#fbf7ea', 0.92), faceMat = mat('#40352e', 0.78);
     for (const [x, y, z, r] of [[0, 0.45, 0, 0.34], [-0.14, 0.48, 0.12, 0.24], [0.14, 0.48, 0.12, 0.24], [0, 0.52, -0.15, 0.26], [0, 0.62, 0.02, 0.23]]) {
-      put(root, new THREE.SphereGeometry(r, 10, 10), woolMat, x, y, z);
+      put(root, sph(r, 10, 10), woolMat, x, y, z);
     }
-    const head = put(root, new THREE.SphereGeometry(0.16, 10, 10), faceMat, 0, 0.54, 0.36);
-    head.scale.set(0.88, 0.95, 1.15);
-    for (const sx of [-0.14, 0.14]) {
-      const ear = put(root, new THREE.SphereGeometry(0.06, 8, 8), faceMat, sx, 0.56, 0.32);
-      ear.scale.set(1.4, 0.6, 0.7);
-    }
-    for (const [lx, lz] of [[-0.15, 0.16], [0.15, 0.16], [-0.15, -0.16], [0.15, -0.16]]) {
-      put(root, new THREE.CylinderGeometry(0.05, 0.045, 0.26, 6), faceMat, lx, 0.13, lz);
-    }
-    root.userData.productBadge = put(root, new THREE.SphereGeometry(0.12, 10, 10), mat('#fffaf0', 0.7, 0, { emissive: '#ffe49e', emissiveIntensity: 0.3 }), 0, 1.05, 0);
+    put(root, sph(0.16, 10, 10), faceMat, 0, 0.54, 0.36).scale.set(0.88, 0.95, 1.15);
+    for (const sx of [-0.14, 0.14]) put(root, sph(0.06, 8, 8), faceMat, sx, 0.56, 0.32).scale.set(1.4, 0.6, 0.7);
+    for (const [lx, lz] of [[-0.15, 0.16], [0.15, 0.16], [-0.15, -0.16], [0.15, -0.16]]) put(root, cyl(0.05, 0.045, 0.26, 6), faceMat, lx, 0.13, lz);
+    root.userData.productBadge = put(root, sph(0.12, 10, 10), mat('#fffaf0', 0.7, 0, { emissive: '#ffe49e', emissiveIntensity: 0.3 }), 0, 1.05, 0);
   }
 
   enableShadows(root, true, true);
@@ -472,63 +465,81 @@ export function buildPropsCollection(textures) {
 
   const bin = new THREE.Group();
   bin.position.set(-3.1, 0, -4.4);
-  put(bin, new THREE.BoxGeometry(1.35, 0.85, 0.92), woodMat, 0, 0.42, 0);
-  put(bin, new THREE.BoxGeometry(1.42, 0.16, 0.98), mat('#9d653c', 0.72), 0, 0.91, -0.04, -0.18, 0, 0);
-  for (const sx of [-0.42, 0.42]) put(bin, new THREE.BoxGeometry(0.1, 0.88, 0.96), ironMat, sx, 0.45, 0);
+  put(bin, box(1.35, 0.85, 0.92), woodMat, 0, 0.42, 0);
+  put(bin, box(1.42, 0.16, 0.98), mat('#9d653c', 0.72), 0, 0.91, -0.04, -0.18, 0, 0);
+  for (const sx of [-0.42, 0.42]) put(bin, box(0.1, 0.88, 0.96), ironMat, sx, 0.45, 0);
 
   const anvilGroup = new THREE.Group();
   anvilGroup.position.set(-0.1, 0, -4.6);
-  put(anvilGroup, new THREE.CylinderGeometry(0.38, 0.44, 0.56, 10), woodMat, 0, 0.28, 0);
-  put(anvilGroup, new THREE.BoxGeometry(0.62, 0.26, 0.34), ironMat, 0, 0.68, 0);
-  put(anvilGroup, new THREE.ConeGeometry(0.14, 0.38, 8), ironMat, 0.36, 0.72, 0, 0, 0, -Math.PI * 0.5);
+  put(anvilGroup, cyl(0.38, 0.44, 0.56, 10), woodMat, 0, 0.28, 0);
+  put(anvilGroup, box(0.62, 0.26, 0.34), ironMat, 0, 0.68, 0);
+  put(anvilGroup, cone(0.14, 0.38, 8), ironMat, 0.36, 0.72, 0, 0, 0, -Math.PI * 0.5);
 
   const signGroup = new THREE.Group();
   signGroup.position.set(9.8, 0.34, 0.6);
-  put(signGroup, new THREE.CylinderGeometry(0.06, 0.07, 1.15, 8), woodMat, 0, 0.57, 0);
-  put(signGroup, new THREE.BoxGeometry(1.45, 0.58, 0.1), mat('#c89c61', 0.8), 0, 0.96, 0.04);
+  put(signGroup, cyl(0.06, 0.07, 1.15, 8), woodMat, 0, 0.57, 0);
+  put(signGroup, box(1.45, 0.58, 0.1), mat('#c89c61', 0.8), 0, 0.96, 0.04);
 
   const well = new THREE.Group();
   well.position.set(-4.35, 0, -6.1);
-  put(well, new THREE.CylinderGeometry(0.56, 0.62, 0.62, 12), new THREE.MeshStandardMaterial({ map: textures.stone, roughness: 0.85 }), 0, 0.31, 0);
-  put(well, new THREE.CylinderGeometry(0.42, 0.42, 0.06, 10), mat('#3ca7bd', 0.2), 0, 0.58, 0);
-  for (const px of [-0.42, 0.42]) put(well, new THREE.CylinderGeometry(0.04, 0.045, 1.1, 6), woodMat, px, 0.95, 0);
-  put(well, new THREE.ConeGeometry(0.75, 0.52, 4), new THREE.MeshStandardMaterial({ map: textures.terracotta, roughness: 0.72 }), 0, 1.68, 0, 0, Math.PI * 0.25, 0);
+  put(well, cyl(0.56, 0.62, 0.62, 12), new THREE.MeshStandardMaterial({ map: textures.stone, roughness: 0.85 }), 0, 0.31, 0);
+  put(well, cyl(0.42, 0.42, 0.06, 10), mat('#3ca7bd', 0.2), 0, 0.58, 0);
+  for (const px of [-0.42, 0.42]) put(well, cyl(0.04, 0.045, 1.1, 6), woodMat, px, 0.95, 0);
+  put(well, cone(0.75, 0.52, 4), new THREE.MeshStandardMaterial({ map: textures.terracotta, roughness: 0.72 }), 0, 1.68, 0, 0, Math.PI * 0.25, 0);
 
   const scarecrow = new THREE.Group();
   scarecrow.position.set(-7.15, 0, 4.75);
   scarecrow.rotation.y = 0.45;
-  put(scarecrow, new THREE.CylinderGeometry(0.045, 0.055, 1.55, 6), woodMat, 0, 0.77, 0);
-  put(scarecrow, new THREE.CylinderGeometry(0.035, 0.035, 1.05, 6), woodMat, 0, 1.15, 0, 0, 0, Math.PI * 0.5);
-  put(scarecrow, new THREE.BoxGeometry(0.42, 0.52, 0.24), mat('#3a618f', 0.85), 0, 1.04, 0);
-  put(scarecrow, new THREE.SphereGeometry(0.17, 10, 8), mat('#e3ba70', 0.85), 0, 1.44, 0);
-  put(scarecrow, new THREE.ConeGeometry(0.32, 0.22, 10), mat('#d79c45', 0.82), 0, 1.62, 0, 0, 0, -0.15);
+  put(scarecrow, cyl(0.045, 0.055, 1.55, 6), woodMat, 0, 0.77, 0);
+  put(scarecrow, cyl(0.035, 0.035, 1.05, 6), woodMat, 0, 1.15, 0, 0, 0, Math.PI * 0.5);
+  put(scarecrow, box(0.42, 0.52, 0.24), mat('#3a618f', 0.85), 0, 1.04, 0);
+  put(scarecrow, sph(0.17, 10, 8), mat('#e3ba70', 0.85), 0, 1.44, 0);
+  put(scarecrow, cone(0.32, 0.22, 10), mat('#d79c45', 0.82), 0, 1.62, 0, 0, 0, -0.15);
 
-  for (const [fx, fz] of [[-5.6, -4.2], [-4.5, -4.2], [4.1, 2.35], [7.7, 0.3]]) {
-    put(root, new THREE.BoxGeometry(0.78, 0.14, 0.34), woodMat, fx, 0.07, fz);
-    for (let k = 0; k < 3; k++) {
-      put(root, new THREE.SphereGeometry(0.095, 7, 7), mat(k === 1 ? '#f5cf4d' : '#e85f52', 0.6), fx + (k - 1) * 0.22, 0.19, fz);
-    }
+  // Orchard Apiary Beehives + Orbiting Golden Bees + Lavender Tufts
+  const apiary = new THREE.Group();
+  apiary.position.set(2.15, 0, -4.9);
+  const hiveRoofMat = mat('#e5ad3a', 0.6), hiveBodyMat = mat('#c78c48', 0.78);
+  for (const [hx, hz, rot] of [[-0.45, 0, 0.18], [0.45, -0.25, -0.15]]) {
+    const h = new THREE.Group();
+    h.position.set(hx, 0, hz);
+    h.rotation.y = rot;
+    put(h, box(0.56, 0.52, 0.52), hiveBodyMat, 0, 0.34, 0);
+    put(h, box(0.64, 0.14, 0.6), hiveRoofMat, 0, 0.65, 0);
+    put(h, box(0.34, 0.08, 0.08), mat('#3d2410', 0.9), 0, 0.14, 0.25);
+    apiary.add(h);
+  }
+  const honeyDrop = put(apiary, sph(0.1, 8, 8), mat('#ffd34d', 0.3, 0.1, { emissive: '#ffaa11', emissiveIntensity: 0.45 }), 0, 0.95, 0);
+  const beeOrbiters = [];
+  const beeMat = mat('#f7c631', 0.4), wingMat = new THREE.MeshBasicMaterial({ color: '#ffffff', transparent: true, opacity: 0.78 });
+  for (let i = 0; i < 4; i++) {
+    const bee = new THREE.Group();
+    put(bee, sph(0.055, 7, 6), beeMat).scale.set(1.3, 0.9, 0.9);
+    put(bee, box(0.06, 0.02, 0.14), wingMat, 0, 0.05, 0);
+    apiary.add(bee);
+    beeOrbiters.push({ bee, phase: i * 1.57, radius: 0.65 + (i % 2) * 0.25 });
+  }
+  root.add(apiary);
+
+  for (const [fx, fz] of [[-5.6, -4.2], [-4.5, -4.2], [4.1, 2.35], [7.7, 0.3], [1.4, -4.5], [2.9, -4.4]]) {
+    put(root, box(0.74, 0.12, 0.3), woodMat, fx, 0.06, fz);
+    for (let k = 0; k < 3; k++) put(root, sph(0.09, 7, 7), mat(k === 1 ? '#f5cf4d' : fx > 1 && fx < 4 ? '#9b6ae6' : '#e85f52', 0.6), fx + (k - 1) * 0.21, 0.17, fz);
   }
   for (const [x1, x2] of [[-3.5, 2.5], [7.2, 12.6]]) {
-    const len = x2 - x1;
-    const span = new THREE.Group();
+    const len = x2 - x1, span = new THREE.Group();
     span.position.set((x1 + x2) * 0.5, 0, -7.2);
-    for (const h of [0.32, 0.58]) put(span, new THREE.BoxGeometry(len, 0.06, 0.06), woodMat, 0, h, 0);
-    for (let i = 0; i <= 3; i++) put(span, new THREE.CylinderGeometry(0.05, 0.055, 0.78, 6), woodMat, -len * 0.5 + (i / 3) * len, 0.39, 0);
+    for (const h of [0.32, 0.58]) put(span, box(len, 0.06, 0.06), woodMat, 0, h, 0);
+    for (let i = 0; i <= 3; i++) put(span, cyl(0.05, 0.055, 0.78, 6), woodMat, -len * 0.5 + (i / 3) * len, 0.39, 0);
     root.add(span);
   }
 
-  const treeCoords = [
-    [-12.4, -7.8, 1.15, 0], [-12.2, -3.4, 0.96, 1], [0.4, -8.4, 1.08, 2], [9.4, -7.2, 1.18, 0],
-    [13.8, -4.5, 1.24, 2], [13.8, 5.4, 1.08, 1], [-12.2, 6.8, 1.05, 0], [-13.5, 1.2, 0.95, 2],
-  ];
-  const seasonTrees = [];
-  for (const [tx, tz, scale, variant] of treeCoords) {
-    const built = buildValleyTree(scale, variant);
-    built.group.position.set(tx, 0, tz);
-    root.add(built.group);
-    seasonTrees.push(built);
-  }
+  const seasonTrees = [[-12.4, -7.8, 1.15, 0], [-12.2, -3.4, 0.96, 1], [0.4, -8.4, 1.08, 2], [9.4, -7.2, 1.18, 0], [13.8, -4.5, 1.24, 2], [13.8, 5.4, 1.08, 1], [-12.2, 6.8, 1.05, 0], [-13.5, 1.2, 0.95, 2]]
+    .map(([tx, tz, scale, variant]) => {
+      const built = buildValleyTree(scale, variant);
+      built.group.position.set(tx, 0, tz);
+      root.add(built.group);
+      return built;
+    });
 
   for (const [px, pz, ps] of [[-16, -15, 1.4], [-9, -16.5, 1.6], [11, -15.5, 1.5], [17, -14, 1.35], [22, -12, 1.45]]) {
     const pine = buildRidgePine(ps);
@@ -538,39 +549,23 @@ export function buildPropsCollection(textures) {
 
   const lanternGlowMat = mat('#ffcf66', 0.35, 0, { emissive: '#ffaa33', emissiveIntensity: 0.7 });
   for (const [lx, lz] of [[4.2, 0.5], [7.55, 2.3], [-4.8, -3.2]]) {
-    put(root, new THREE.CylinderGeometry(0.055, 0.07, 1.55, 8), woodMat, lx, 0.77, lz);
-    put(root, new THREE.SphereGeometry(0.13, 10, 10), lanternGlowMat, lx, 1.56, lz);
+    put(root, cyl(0.055, 0.07, 1.55, 8), woodMat, lx, 0.77, lz);
+    put(root, sph(0.13, 10, 10), lanternGlowMat, lx, 1.56, lz);
   }
 
   root.add(bin, anvilGroup, signGroup, well, scarecrow);
   enableShadows(root, true, true);
-  return { root, signGroup, lanternGlowMat, seasonTrees };
+  return { root, signGroup, lanternGlowMat, seasonTrees, beeOrbiters, honeyDrop };
 }
 
 function buildValleyTree(scale, variant) {
   const tree = new THREE.Group();
   const barkMat = mat('#6b4326', 0.86);
-  const trunk = new THREE.Mesh(new THREE.CylinderGeometry(0.15, 0.27, 1.65, 8), barkMat);
-  trunk.position.y = 0.82;
-  const branch = new THREE.Mesh(new THREE.CylinderGeometry(0.08, 0.12, 0.85, 6), barkMat);
-  branch.position.set(0.28, 1.42, 0.08);
-  branch.rotation.z = -0.68;
-  tree.add(trunk, branch);
-
+  put(tree, cyl(0.15, 0.27, 1.65, 8), barkMat, 0, 0.82, 0);
+  put(tree, cyl(0.08, 0.12, 0.85, 6), barkMat, 0.28, 1.42, 0.08, 0, 0, -0.68);
   const canopyMats = [mat('#63ad4b', 0.76), mat('#7ac259', 0.74), mat('#f4a6b8', 0.72)];
-  const puffs = [
-    [0, 2.02, 0, 0.86, 0],
-    [-0.52, 1.92, 0.22, 0.62, 1],
-    [0.54, 1.96, -0.18, 0.64, 2],
-    [0.12, 2.48, 0.26, 0.6, 1],
-    [-0.24, 2.38, -0.3, 0.56, 0],
-    [0.42, 2.34, 0.18, 0.5, 2],
-  ];
-  for (const [x, y, z, r, mIdx] of puffs) {
-    const puff = new THREE.Mesh(new THREE.IcosahedronGeometry(r, 1), canopyMats[(mIdx + variant) % 3]);
-    puff.scale.set(1.08, 0.88, 1.05);
-    puff.position.set(x, y, z);
-    tree.add(puff);
+  for (const [x, y, z, r, mIdx] of [[0, 2.02, 0, 0.86, 0], [-0.52, 1.92, 0.22, 0.62, 1], [0.54, 1.96, -0.18, 0.64, 2], [0.12, 2.48, 0.26, 0.6, 1], [-0.24, 2.38, -0.3, 0.56, 0], [0.42, 2.34, 0.18, 0.5, 2]]) {
+    put(tree, new THREE.IcosahedronGeometry(r, 1), canopyMats[(mIdx + variant) % 3], x, y, z).scale.set(1.08, 0.88, 1.05);
   }
   tree.scale.setScalar(scale);
   return { group: tree, canopyMats, variant };
@@ -578,16 +573,9 @@ function buildValleyTree(scale, variant) {
 
 function buildRidgePine(scale) {
   const pine = new THREE.Group();
-  put(pine, new THREE.CylinderGeometry(0.14, 0.24, 1.35, 6), mat('#593822', 0.88), 0, 0.68, 0);
-  const tiers = [
-    [1.3, 1.15, 0.95, '#33683b', 0],
-    [1.9, 1.0, 0.88, '#3f7b44', 0.4],
-    [2.45, 0.82, 0.8, '#4c8e4f', 0.8],
-    [2.95, 0.64, 0.7, '#5ca15a', 1.2],
-    [3.42, 0.42, 0.6, '#70b363', 0.2],
-  ];
-  for (const [y, r, h, c, rot] of tiers) {
-    put(pine, new THREE.ConeGeometry(r, h, 7), mat(c, 0.78), 0, y, 0, 0, rot, 0);
+  put(pine, cyl(0.14, 0.24, 1.35, 6), mat('#593822', 0.88), 0, 0.68, 0);
+  for (const [y, r, h, c, rot] of [[1.3, 1.15, 0.95, '#33683b', 0], [1.9, 1.0, 0.88, '#3f7b44', 0.4], [2.45, 0.82, 0.8, '#4c8e4f', 0.8], [2.95, 0.64, 0.7, '#5ca15a', 1.2], [3.42, 0.42, 0.6, '#70b363', 0.2]]) {
+    put(pine, cone(r, h, 7), mat(c, 0.78), 0, y, 0, 0, rot, 0);
   }
   pine.scale.setScalar(scale);
   return pine;
@@ -595,14 +583,13 @@ function buildRidgePine(scale) {
 
 export function buildBrassSprinkler() {
   const root = new THREE.Group();
-  const brass = mat('#e3aa3f', 0.28, 0.82);
-  const copper = mat('#b3642e', 0.35, 0.75);
-  put(root, new THREE.CylinderGeometry(0.05, 0.065, 0.36, 8), copper, 0, 0.18, 0);
-  put(root, new THREE.CylinderGeometry(0.11, 0.08, 0.08, 10), brass, 0, 0.35, 0);
+  const brass = mat('#e3aa3f', 0.28, 0.82), copper = mat('#b3642e', 0.35, 0.75);
+  put(root, cyl(0.05, 0.065, 0.36, 8), copper, 0, 0.18, 0);
+  put(root, cyl(0.11, 0.08, 0.08, 10), brass, 0, 0.35, 0);
   const spinner = new THREE.Group();
   spinner.position.y = 0.42;
-  put(spinner, new THREE.BoxGeometry(0.36, 0.045, 0.055), brass, 0, 0, 0);
-  put(spinner, new THREE.SphereGeometry(0.06, 8, 8), mat('#80ecff', 0.2, 0.2, { emissive: '#4cd6ff', emissiveIntensity: 0.4 }), 0, 0.04, 0);
+  put(spinner, box(0.36, 0.045, 0.055), brass);
+  put(spinner, sph(0.06, 8, 8), mat('#80ecff', 0.2, 0.2, { emissive: '#4cd6ff', emissiveIntensity: 0.4 }), 0, 0.04, 0);
   root.add(spinner);
   enableShadows(root, true, true);
   return { root, spinner };

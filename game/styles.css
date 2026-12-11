@@ -1,680 +1,85 @@
-* {
-  box-sizing: border-box;
-  user-select: none;
-}
-
-html,
-body {
-  margin: 0;
-  padding: 0;
-  width: 100%;
-  height: 100%;
-  overflow: hidden;
-  background: #ead19d;
-  font-family: "Avenir Next", "Trebuchet MS", "Segoe UI", sans-serif;
-  color: #3d2716;
-}
-
-#game-shell {
-  position: relative;
-  width: 100vw;
-  height: 100vh;
-  overflow: hidden;
-}
-
-#scene-root,
-#popup-layer,
-#hud-root,
-#sleep-veil {
-  position: absolute;
-  inset: 0;
-}
-
-#scene-root canvas {
-  display: block;
-  width: 100%;
-  height: 100%;
-}
-
-#popup-layer,
-#sleep-veil {
-  pointer-events: none;
-}
-
-#sleep-veil {
-  background: rgba(28, 17, 10, 0);
-  transition: background-color 0.25s ease;
-}
-
-#hud-root {
-  pointer-events: none;
-}
-
-.hud-interactive {
-  pointer-events: auto;
-}
-
-.world-popup {
-  position: absolute;
-  transform: translate(-50%, -50%);
-  font-weight: 900;
-  font-size: 16px;
-  letter-spacing: 0.02em;
-  padding: 2px 9px;
-  border-radius: 999px;
-  background: rgba(56, 32, 12, 0.78);
-  border: 1.5px solid rgba(255, 224, 114, 0.75);
-  box-shadow: 0 3px 10px rgba(20, 10, 2, 0.45);
-  white-space: nowrap;
-}
-
-/* Top Ribbon */
-.top-ribbon {
-  position: absolute;
-  top: 10px;
-  left: 12px;
-  right: 12px;
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 8px;
-}
-
-.parchment-bar {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  padding: 5px 10px;
-  background: rgba(251, 242, 221, 0.93);
-  border: 2px solid #9d713d;
-  border-radius: 13px;
-  box-shadow: 0 6px 18px rgba(45, 25, 10, 0.22), inset 0 1px 0 rgba(255, 255, 255, 0.75);
-  white-space: nowrap;
-}
-
-.brand-chip {
-  font-family: Georgia, "Times New Roman", serif;
-  font-weight: 700;
-  font-size: 13.5px;
-  color: #5c371b;
-  letter-spacing: 0.02em;
-  padding-right: 8px;
-  border-right: 1.5px solid rgba(157, 113, 61, 0.35);
-}
-
-.stat-pill {
-  display: flex;
-  align-items: center;
-  gap: 5px;
-  font-size: 11.5px;
-  font-weight: 800;
-  color: #462c17;
-}
-
-.stat-pill.gold {
-  color: #8f5605;
-  background: rgba(247, 200, 67, 0.26);
-  padding: 3px 8px;
-  border-radius: 8px;
-  border: 1px solid rgba(201, 143, 30, 0.45);
-}
-
-.energy-meter {
-  display: flex;
-  align-items: center;
-  gap: 5px;
-  font-size: 11px;
-  font-weight: 800;
-}
-
-.energy-track {
-  width: 56px;
-  height: 9px;
-  border-radius: 999px;
-  background: #d7c5a1;
-  border: 1px solid #9d713d;
-  overflow: hidden;
-}
-
-.energy-fill {
-  height: 100%;
-  background: linear-gradient(90deg, #64b84d, #b8d84d);
-  border-radius: 999px;
-}
-
-.fair-cue {
-  font-size: 10.5px;
-  font-weight: 800;
-  color: #7c380b;
-  background: rgba(246, 174, 72, 0.28);
-  padding: 3px 7px;
-  border-radius: 8px;
-  border: 1px solid rgba(211, 126, 36, 0.45);
-}
-
-.action-pills {
-  display: flex;
-  align-items: center;
-  gap: 5px;
-  flex-shrink: 0;
-}
-
-.pill-btn {
-  appearance: none;
-  border: 1.8px solid #8a5d2e;
-  background: linear-gradient(180deg, #fdf5e2, #ead5ac);
-  color: #482c16;
-  font-weight: 800;
-  font-size: 11px;
-  letter-spacing: 0.01em;
-  padding: 6px 8px;
-  border-radius: 10px;
-  cursor: pointer;
-  white-space: nowrap;
-  box-shadow: 0 3px 10px rgba(42, 23, 8, 0.2);
-}
-
-.pill-btn:hover {
-  background: linear-gradient(180deg, #fffaf0, #f3e0bb);
-}
-
-.pill-btn.active {
-  background: linear-gradient(180deg, #f8d26b, #df9c33);
-  border-color: #7b4810;
-  color: #361d06;
-}
-
-.pill-btn.primary {
-  background: linear-gradient(180deg, #f5b951, #d98229);
-  border-color: #78410c;
-  color: #2f1704;
-}
-
-/* Status Toast & Fair Contract Pill */
-.contract-pill {
-  position: absolute;
-  top: 56px;
-  left: 12px;
-  padding: 6px 11px;
-  background: rgba(251, 242, 221, 0.93);
-  border: 1.8px solid #9d713d;
-  border-radius: 11px;
-  box-shadow: 0 5px 14px rgba(36, 20, 8, 0.22);
-  display: flex;
-  flex-direction: column;
-  gap: 3px;
-}
-
-.contract-top {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  font-size: 11.5px;
-  font-weight: 800;
-}
-
-.contract-title {
-  color: #5b3719;
-}
-
-.contract-reward {
-  color: #965704;
-  background: rgba(247, 200, 67, 0.28);
-  padding: 1px 6px;
-  border-radius: 6px;
-}
-
-.contract-reqs {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  font-size: 11px;
-  font-weight: 700;
-  color: #775332;
-}
-
-.req-item.met {
-  color: #2f6c1f;
-  font-weight: 800;
-}
-
-.mill-badge {
-  position: absolute;
-  transform: translate(-50%, -100%);
-  padding: 3px 9px;
-  border-radius: 999px;
-  background: rgba(251, 242, 221, 0.94);
-  border: 1.8px solid #8f6232;
-  color: #4f3117;
-  font-size: 11px;
-  font-weight: 800;
-  white-space: nowrap;
-  box-shadow: 0 4px 12px rgba(24, 12, 4, 0.3);
-}
-
-.mill-badge.ready {
-  background: linear-gradient(180deg, #fff5cf, #f7d274);
-  border-color: #9e590d;
-  color: #421f04;
-}
-
-.mill-queue-bar {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 5px;
-  margin-bottom: 5px;
-}
-
-.mill-chip {
-  font-size: 10.5px;
-  font-weight: 800;
-  padding: 2px 7px;
-  border-radius: 7px;
-  background: rgba(143, 98, 50, 0.14);
-  border: 1px solid #b58c56;
-  color: #4c3018;
-}
-
-.mill-chip.ready {
-  background: #d8ecc9;
-  border-color: #548a3e;
-  color: #28521a;
-}
-
-.status-toast {
-  position: absolute;
-  top: 108px;
-  left: 12px;
-  max-width: 520px;
-  padding: 6px 12px;
-  border-radius: 10px;
-  background: rgba(74, 47, 24, 0.82);
-  color: #fbf0d8;
-  font-size: 12px;
-  font-weight: 600;
-  box-shadow: 0 4px 12px rgba(28, 16, 6, 0.25);
-}
-
-/* Bottom 9-slot Hotbar */
-.hotbar-wrap {
-  position: absolute;
-  bottom: 14px;
-  left: 50%;
-  transform: translateX(-50%);
-  display: flex;
-  align-items: flex-end;
-  gap: 6px;
-  padding: 8px 10px;
-  background: rgba(248, 237, 214, 0.93);
-  border: 2.2px solid #8f6232;
-  border-radius: 16px;
-  box-shadow: 0 8px 24px rgba(36, 20, 8, 0.28), inset 0 1px 0 rgba(255, 255, 255, 0.8);
-}
-
-.hotbar-wrap.with-drawer {
-  left: 34%;
-}
-
-.hotbar-slot {
-  position: relative;
-  width: 68px;
-  height: 74px;
-  border-radius: 11px;
-  border: 1.8px solid #b58d59;
-  background: linear-gradient(180deg, #fffaf0, #eedbbd);
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  justify-content: center;
-  gap: 1px;
-  cursor: pointer;
-  padding: 4px 3px 12px;
-}
-
-.hotbar-slot.kind-seed {
-  background: linear-gradient(180deg, #f8f3e4, #e5d4b2);
-  border-color: #7c9752;
-}
-
-.hotbar-slot.kind-produce {
-  background: linear-gradient(180deg, #fff8ec, #f3dcba);
-  border-color: #c88d42;
-}
-
-.slot-tag {
-  position: absolute;
-  bottom: 2px;
-  right: 4px;
-  font-size: 7.5px;
-  font-weight: 900;
-  letter-spacing: 0.04em;
-  padding: 1px 4px;
-  border-radius: 4px;
-}
-
-.slot-tag.seed {
-  background: #4e8335;
-  color: #fffbe8;
-}
-
-.slot-tag.good {
-  background: #b86c1f;
-  color: #fff7e2;
-}
-
-.hotbar-slot.selected {
-  border: 2.6px solid #c97316;
-  background: linear-gradient(180deg, #fff5cf, #f7d277);
-  transform: translateY(-4px);
-  box-shadow: 0 6px 14px rgba(176, 101, 14, 0.34);
-}
-
-.slot-key {
-  position: absolute;
-  top: 3px;
-  left: 5px;
-  font-size: 10px;
-  font-weight: 800;
-  color: #845a2f;
-}
-
-.slot-qty {
-  position: absolute;
-  top: 3px;
-  right: 4px;
-  font-size: 10.5px;
-  font-weight: 800;
-  padding: 1px 4px;
-  border-radius: 6px;
-  background: #5b381b;
-  color: #fff6df;
-}
-
-.slot-qty.empty {
-  background: rgba(132, 90, 47, 0.3);
-  color: #5b381b;
-}
-
-.slot-icon {
-  width: 34px;
-  height: 34px;
-  margin-top: 4px;
-}
-
-.slot-name {
-  font-size: 9px;
-  font-weight: 800;
-  color: #4b2f17;
-  text-align: center;
-  line-height: 1.05;
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  max-width: 64px;
-}
-
-/* Right Drawer (Market, Upgrades & Season Calendar) */
-.side-drawer {
-  position: absolute;
-  top: 64px;
-  right: 14px;
-  bottom: 14px;
-  width: 392px;
-  background: rgba(251, 243, 224, 0.95);
-  border: 2.2px solid #8f6333;
-  border-radius: 16px;
-  box-shadow: 0 12px 32px rgba(34, 18, 6, 0.3);
-  display: flex;
-  flex-direction: column;
-  overflow: hidden;
-}
-
-.drawer-header {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  padding: 10px 14px;
-  background: linear-gradient(180deg, #ecd3a3, #dfbe82);
-  border-bottom: 1.8px solid #a77840;
-}
-
-.drawer-title {
-  font-family: Georgia, "Times New Roman", serif;
-  font-size: 16px;
-  font-weight: 700;
-  color: #462a13;
-}
-
-.drawer-close {
-  border: 1.5px solid #8c5f2e;
-  background: #fdf4e2;
-  color: #4a2e17;
-  font-weight: 800;
-  border-radius: 8px;
-  padding: 3px 9px;
-  cursor: pointer;
-}
-
-.drawer-body {
-  padding: 10px 12px;
-  overflow-y: auto;
-  display: flex;
-  flex-direction: column;
-  gap: 10px;
-}
-
-.section-card {
-  background: rgba(255, 250, 240, 0.85);
-  border: 1.5px solid #c9a774;
-  border-radius: 11px;
-  padding: 8px 10px;
-}
-
-.section-heading {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  font-size: 12px;
-  font-weight: 800;
-  letter-spacing: 0.04em;
-  color: #6b431f;
-  text-transform: uppercase;
-  margin-bottom: 6px;
-}
-
-.market-row {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  padding: 4px 0;
-  border-top: 1px dashed rgba(167, 120, 64, 0.25);
-  font-size: 12px;
-}
-
-.market-row:first-of-type {
-  border-top: none;
-}
-
-.row-info {
-  display: flex;
-  flex-direction: column;
-  gap: 1px;
-}
-
-.row-title {
-  font-weight: 800;
-  color: #3f2713;
-}
-
-.row-sub {
-  font-size: 10.5px;
-  color: #775534;
-}
-
-.mini-btn {
-  border: 1.4px solid #8a5c2d;
-  background: linear-gradient(180deg, #fff6df, #ecd09c);
-  color: #3e2511;
-  font-weight: 800;
-  font-size: 11px;
-  padding: 4px 8px;
-  border-radius: 7px;
-  cursor: pointer;
-  white-space: nowrap;
-}
-
-.mini-btn:disabled {
-  opacity: 0.45;
-  cursor: default;
-}
-
-.mini-btn.owned {
-  background: #d8ecc9;
-  border-color: #548a3e;
-  color: #2f5b1f;
-}
-
-.mini-btn.accent {
-  background: linear-gradient(180deg, #f8cf63, #de9229);
-  border-color: #7b440a;
-}
-
-.calendar-strip {
-  display: grid;
-  grid-template-columns: repeat(7, 1fr);
-  gap: 4px;
-}
-
-.cal-cell {
-  border-radius: 8px;
-  border: 1.4px solid #c7a675;
-  background: #fbf3e2;
-  padding: 4px 2px;
-  text-align: center;
-  font-size: 10px;
-}
-
-.cal-cell.today {
-  border: 2px solid #c97316;
-  background: #ffe9aa;
-}
-
-.cal-cell.fair {
-  background: #fce0ba;
-  border-color: #d67e24;
-}
-
-.cal-day {
-  font-weight: 800;
-  color: #4c2e16;
-}
-
-.cal-tag {
-  font-size: 9px;
-  font-weight: 700;
-  color: #755231;
-}
-
-/* Season Harvest Ledger Modal */
-.ledger-backdrop {
-  position: absolute;
-  inset: 0;
-  background: rgba(46, 27, 12, 0.34);
-  display: flex;
-  align-items: center;
-  justify-content: center;
-}
-
-.ledger-card {
-  width: 600px;
-  max-width: 92vw;
-  background: linear-gradient(180deg, #fdf6e6, #f3e2c0);
-  border: 3px solid #8a5b2b;
-  border-radius: 20px;
-  box-shadow: 0 22px 54px rgba(26, 13, 4, 0.45), inset 0 1px 0 rgba(255, 255, 255, 0.85);
-  padding: 22px 26px;
-  text-align: center;
-}
-
-.ledger-kicker {
-  font-size: 11.5px;
-  font-weight: 800;
-  letter-spacing: 0.14em;
-  color: #935d27;
-  text-transform: uppercase;
-}
-
-.ledger-title {
-  margin: 4px 0 2px;
-  font-family: Georgia, "Times New Roman", serif;
-  font-size: 30px;
-  color: #462912;
-}
-
-.ledger-grade {
-  display: inline-block;
-  margin: 6px 0 14px;
-  padding: 4px 14px;
-  border-radius: 999px;
-  background: linear-gradient(180deg, #f8d46c, #df9930);
-  border: 1.5px solid #7d480c;
-  font-weight: 800;
-  font-size: 13px;
-  color: #361c05;
-}
-
-.ledger-grid {
-  display: grid;
-  grid-template-columns: repeat(2, 1fr);
-  gap: 10px;
-  margin-bottom: 14px;
-}
-
-.ledger-grid-3 {
-  grid-template-columns: repeat(3, 1fr);
-}
-
-.ledger-stat {
-  background: rgba(255, 251, 242, 0.85);
-  border: 1.5px solid #c9a774;
-  border-radius: 12px;
-  padding: 10px 12px;
-}
-
-.ledger-stat-label {
-  font-size: 11px;
-  font-weight: 700;
-  color: #7c5633;
-  text-transform: uppercase;
-}
-
-.ledger-stat-val {
-  font-size: 22px;
-  font-weight: 900;
-  color: #492a11;
-  margin-top: 2px;
-}
-
-.ledger-chips {
-  display: flex;
-  flex-wrap: wrap;
-  justify-content: center;
-  gap: 6px;
-  margin-bottom: 16px;
-}
-
-.ledger-chip {
-  padding: 4px 10px;
-  border-radius: 8px;
-  background: rgba(143, 98, 50, 0.12);
-  border: 1px solid rgba(143, 98, 50, 0.35);
-  font-size: 11.5px;
-  font-weight: 700;
-  color: #4d2f17;
-}
-
-.ledger-actions {
-  display: flex;
-  justify-content: center;
-  gap: 12px;
-}
+*{box-sizing:border-box;user-select:none}
+html,body{margin:0;padding:0;width:100%;height:100%;overflow:hidden;background:#ead19d;font-family:"Avenir Next","Trebuchet MS",sans-serif;color:#3d2716}
+#game-shell{position:relative;width:100vw;height:100vh;overflow:hidden}
+#scene-root,#popup-layer,#hud-root,#sleep-veil{position:absolute;inset:0}
+#scene-root canvas{display:block;width:100%;height:100%}
+#popup-layer,#sleep-veil,#hud-root{pointer-events:none}
+#sleep-veil{background:rgba(28,17,10,0);transition:background-color .25s ease}
+.hud-interactive{pointer-events:auto}
+.world-popup{position:absolute;transform:translate(-50%,-50%);font-weight:900;font-size:16px;letter-spacing:.02em;padding:2px 9px;border-radius:999px;background:rgba(56,32,12,.8);border:1.5px solid rgba(255,224,114,.78);box-shadow:0 3px 10px rgba(20,10,2,.45);white-space:nowrap}
+.top-ribbon{position:absolute;top:10px;left:12px;right:12px;display:flex;align-items:center;justify-content:space-between;gap:6px}
+.parchment-bar{display:flex;align-items:center;gap:7px;padding:5px 10px;background:rgba(251,242,221,.93);border:2px solid #9d713d;border-radius:13px;box-shadow:0 6px 18px rgba(45,25,10,.22);white-space:nowrap}
+.brand-chip{font-family:Georgia,serif;font-weight:700;font-size:13.5px;color:#5c371b;padding-right:7px;border-right:1.5px solid rgba(157,113,61,.35)}
+.stat-pill{display:flex;align-items:center;gap:4px;font-size:11px;font-weight:800;color:#462c17}
+.stat-pill.gold{color:#8f5605;background:rgba(247,200,67,.26);padding:2px 7px;border-radius:8px;border:1px solid rgba(201,143,30,.45)}
+.save-pill{font-size:10px;font-weight:800;color:#366a22;background:#ddf0cf;padding:2px 6px;border-radius:7px;border:1px solid #6b9e4b}
+.energy-meter{display:flex;align-items:center;gap:5px;font-size:10.5px;font-weight:800}
+.energy-track{width:50px;height:8px;border-radius:999px;background:#d7c5a1;border:1px solid #9d713d;overflow:hidden}
+.energy-fill{height:100%;background:linear-gradient(90deg,#64b84d,#b8d84d);border-radius:999px}
+.fair-cue{font-size:10px;font-weight:800;color:#7c380b;background:rgba(246,174,72,.28);padding:2px 7px;border-radius:8px;border:1px solid rgba(211,126,36,.45)}
+.action-pills{display:flex;align-items:center;gap:5px;flex-shrink:0}
+.pill-btn{appearance:none;border:1.8px solid #8a5d2e;background:linear-gradient(180deg,#fdf5e2,#ead5ac);color:#482c16;font-weight:800;font-size:11px;padding:6px 8px;border-radius:10px;cursor:pointer;white-space:nowrap;box-shadow:0 3px 10px rgba(42,23,8,.2)}
+.pill-btn:hover{background:linear-gradient(180deg,#fffaf0,#f3e0bb)}
+.pill-btn.active{background:linear-gradient(180deg,#f8d26b,#df9c33);border-color:#7b4810;color:#361d06}
+.pill-btn.primary{background:linear-gradient(180deg,#f5b951,#d98229);border-color:#78410c;color:#2f1704}
+.contract-pill{position:absolute;top:54px;left:12px;padding:6px 10px;background:rgba(251,242,221,.93);border:1.8px solid #9d713d;border-radius:11px;box-shadow:0 5px 14px rgba(36,20,8,.22);display:flex;flex-direction:column;gap:3px}
+.contract-top{display:flex;align-items:center;gap:7px;font-size:11.5px;font-weight:800}
+.contract-title{color:#5b3719}
+.contract-reward{color:#965704;background:rgba(247,200,67,.28);padding:1px 6px;border-radius:6px}
+.contract-reqs{display:flex;align-items:center;gap:7px;font-size:11px;font-weight:700;color:#775332}
+.req-item.met{color:#2f6c1f;font-weight:800}
+.mill-badge{position:absolute;transform:translate(-50%,-100%);padding:3px 9px;border-radius:999px;background:rgba(251,242,221,.94);border:1.8px solid #8f6232;color:#4f3117;font-size:11px;font-weight:800;white-space:nowrap;box-shadow:0 4px 12px rgba(24,12,4,.3)}
+.mill-badge.ready{background:linear-gradient(180deg,#fff5cf,#f7d274);border-color:#9e590d;color:#421f04}
+.mill-queue-bar{display:flex;flex-wrap:wrap;gap:5px;margin-bottom:5px}
+.mill-chip{font-size:10.5px;font-weight:800;padding:2px 7px;border-radius:7px;background:rgba(143,98,50,.14);border:1px solid #b58c56;color:#4c3018}
+.mill-chip.ready{background:#d8ecc9;border-color:#548a3e;color:#28521a}
+.star-tag{font-size:10px;font-weight:900;color:#9c5802;background:#ffe99e;border:1px solid #d18e24;border-radius:5px;padding:0 4px;margin-left:4px}
+.status-toast{position:absolute;top:106px;left:12px;max-width:520px;padding:6px 12px;border-radius:10px;background:rgba(74,47,24,.82);color:#fbf0d8;font-size:12px;font-weight:600;box-shadow:0 4px 12px rgba(28,16,6,.25)}
+.hotbar-wrap{position:absolute;bottom:14px;left:50%;transform:translateX(-50%);display:flex;align-items:flex-end;gap:6px;padding:8px 10px;background:rgba(248,237,214,.93);border:2.2px solid #8f6232;border-radius:16px;box-shadow:0 8px 24px rgba(36,20,8,.28)}
+.hotbar-wrap.with-drawer{left:34%}
+.hotbar-slot{position:relative;width:68px;height:74px;border-radius:11px;border:1.8px solid #b58d59;background:linear-gradient(180deg,#fffaf0,#eedbbd);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1px;cursor:pointer;padding:4px 3px 12px}
+.hotbar-slot.kind-seed{background:linear-gradient(180deg,#f8f3e4,#e5d4b2);border-color:#7c9752}
+.hotbar-slot.kind-produce{background:linear-gradient(180deg,#fff8ec,#f3dcba);border-color:#c88d42}
+.hotbar-slot.selected{border:2.6px solid #c97316;background:linear-gradient(180deg,#fff5cf,#f7d277);transform:translateY(-4px);box-shadow:0 6px 14px rgba(176,101,14,.34)}
+.slot-tag{position:absolute;bottom:2px;right:4px;font-size:7.5px;font-weight:900;letter-spacing:.04em;padding:1px 4px;border-radius:4px}
+.slot-tag.seed{background:#4e8335;color:#fffbe8}
+.slot-tag.good{background:#b86c1f;color:#fff7e2}
+.slot-key{position:absolute;top:3px;left:5px;font-size:10px;font-weight:800;color:#845a2f}
+.slot-qty{position:absolute;top:3px;right:4px;font-size:10.5px;font-weight:800;padding:1px 4px;border-radius:6px;background:#5b381b;color:#fff6df}
+.slot-qty.empty{background:rgba(132,90,47,.3);color:#5b381b}
+.slot-icon{width:34px;height:34px;margin-top:4px}
+.slot-name{font-size:9px;font-weight:800;color:#4b2f17;text-align:center;line-height:1.05;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:64px}
+.side-drawer{position:absolute;top:62px;right:14px;bottom:14px;width:392px;background:rgba(251,243,224,.95);border:2.2px solid #8f6333;border-radius:16px;box-shadow:0 12px 32px rgba(34,18,6,.3);display:flex;flex-direction:column;overflow:hidden}
+.drawer-header{display:flex;align-items:center;justify-content:space-between;padding:9px 14px;background:linear-gradient(180deg,#ecd3a3,#dfbe82);border-bottom:1.8px solid #a77840}
+.drawer-title{font-family:Georgia,serif;font-size:15.5px;font-weight:700;color:#462a13}
+.drawer-close{border:1.5px solid #8c5f2e;background:#fdf4e2;color:#4a2e17;font-weight:800;border-radius:8px;padding:3px 9px;cursor:pointer}
+.drawer-body{padding:9px 11px;overflow-y:auto;display:flex;flex-direction:column;gap:8px}
+.section-card{background:rgba(255,250,240,.85);border:1.5px solid #c9a774;border-radius:11px;padding:7px 10px}
+.section-heading{display:flex;align-items:center;justify-content:space-between;font-size:11.5px;font-weight:800;letter-spacing:.04em;color:#6b431f;text-transform:uppercase;margin-bottom:5px}
+.market-row{display:flex;align-items:center;justify-content:space-between;padding:3.5px 0;border-top:1px dashed rgba(167,120,64,.25);font-size:12px}
+.market-row:first-of-type{border-top:none}
+.row-info{display:flex;flex-direction:column;gap:1px}
+.row-title{font-weight:800;color:#3f2713}
+.row-sub{font-size:10.5px;color:#775534}
+.mini-btn{border:1.4px solid #8a5c2d;background:linear-gradient(180deg,#fff6df,#ecd09c);color:#3e2511;font-weight:800;font-size:11px;padding:4px 8px;border-radius:7px;cursor:pointer;white-space:nowrap}
+.mini-btn:disabled{opacity:.45;cursor:default}
+.mini-btn.owned{background:#d8ecc9;border-color:#548a3e;color:#2f5b1f}
+.mini-btn.accent{background:linear-gradient(180deg,#f8cf63,#de9229);border-color:#7b440a}
+.calendar-strip{display:grid;grid-template-columns:repeat(7,1fr);gap:4px}
+.cal-cell{border-radius:8px;border:1.4px solid #c7a675;background:#fbf3e2;padding:4px 2px;text-align:center;font-size:10px}
+.cal-cell.today{border:2px solid #c97316;background:#ffe9aa}
+.cal-cell.fair{background:#fce0ba;border-color:#d67e24}
+.cal-day{font-weight:800;color:#4c2e16}
+.cal-tag{font-size:9px;font-weight:700;color:#755231}
+.ledger-backdrop{position:absolute;inset:0;background:rgba(46,27,12,.34);display:flex;align-items:center;justify-content:center}
+.ledger-card{width:600px;max-width:92vw;background:linear-gradient(180deg,#fdf6e6,#f3e2c0);border:3px solid #8a5b2b;border-radius:20px;box-shadow:0 22px 54px rgba(26,13,4,.45);padding:22px 26px;text-align:center}
+.ledger-kicker{font-size:11.5px;font-weight:800;letter-spacing:.14em;color:#935d27;text-transform:uppercase}
+.ledger-title{margin:4px 0 2px;font-family:Georgia,serif;font-size:30px;color:#462912}
+.ledger-grade{display:inline-block;margin:6px 0 14px;padding:4px 14px;border-radius:999px;background:linear-gradient(180deg,#f8d46c,#df9930);border:1.5px solid #7d480c;font-weight:800;font-size:13px;color:#361c05}
+.ledger-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin-bottom:14px}
+.ledger-stat{background:rgba(255,251,242,.85);border:1.5px solid #c9a774;border-radius:12px;padding:10px 12px}
+.ledger-stat-label{font-size:11px;font-weight:700;color:#7c5633;text-transform:uppercase}
+.ledger-stat-val{font-size:22px;font-weight:900;color:#492a11;margin-top:2px}
+.ledger-chips{display:flex;flex-wrap:wrap;justify-content:center;gap:6px;margin-bottom:16px}
+.ledger-chip{padding:4px 10px;border-radius:8px;background:rgba(143,98,50,.12);border:1px solid rgba(143,98,50,.35);font-size:11.5px;font-weight:700;color:#4d2f17}
+.ledger-actions{display:flex;justify-content:center;gap:12px}

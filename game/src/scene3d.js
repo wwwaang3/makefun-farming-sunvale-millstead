@@ -220,14 +220,17 @@ export function createFarmScene(container, popupLayer) {
       if (show) s.spinner.rotation.y += dt * 4.5;
     }
 
-    // Watermill wheel rotation, foam pulse & river animation
+    // Watermill wheel rotation, foam pulse, waterfall mist & orbiting bees
     watermill.wheelPivot.rotation.x -= dt * 1.15;
-    if (watermill.foamRing) {
-      watermill.foamRing.scale.setScalar(0.92 + Math.sin(elapsed * 4.5) * 0.14);
+    if (watermill.foamRing) watermill.foamRing.scale.setScalar(0.92 + Math.sin(elapsed * 4.5) * 0.14);
+    textures.waterBump.offset.y -= dt * 0.38;
+    if (props.honeyDrop) props.honeyDrop.visible = state.hivesReady > 0;
+    for (const b of props.beeOrbiters ?? []) {
+      const ang = elapsed * 2.4 + b.phase;
+      b.bee.position.set(Math.cos(ang) * b.radius, 0.85 + Math.sin(ang * 2) * 0.14, -0.1 + Math.sin(ang) * b.radius * 0.65);
     }
-    textures.waterBump.offset.y -= dt * 0.32;
 
-    // Ambient chimney smoke, mill splashes, sprinkler mist & rain
+    // Ambient chimney smoke, waterfall spray, mill splashes, sprinkler mist & rain
     smokeCooldown -= dt;
     if (smokeCooldown <= 0) {
       smokeCooldown = 0.55;
@@ -237,6 +240,7 @@ export function createFarmScene(container, popupLayer) {
     if (splashCooldown <= 0) {
       splashCooldown = 0.25;
       particles.spawn('water', 5.85, 0.2, -5.1, 2);
+      particles.spawn('water', 5.85, 0.35, -8.3, 2);
       if (hasSprinkler) {
         for (const s of sprinklerViews) {
           if (s.root.visible) particles.spawn('sprinkler', s.anchor.x, s.anchor.y + 0.45, s.anchor.z, 2);

@@ -34,7 +34,7 @@ export function attachInputController(canvasElement, getState, sceneApi, hudCall
       return;
     }
     if (key === 'f') {
-      if (hudCallbacks.onCollectMill() === 0 && !hudCallbacks.onDeliverContract()) {
+      if (hudCallbacks.onCollectMill() === 0 && hudCallbacks.onCollectHoney() === 0 && !hudCallbacks.onDeliverContract()) {
         hudCallbacks.onToggleModal('market');
       }
       return;
