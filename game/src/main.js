@@ -5,10 +5,13 @@
 import {
   advanceDay,
   buySeeds,
+  collectMillJobs,
   createFarmWorld,
+  deliverContract,
   purchaseUpgrade,
   sellAllProduce,
   sellProduceItem,
+  startMillJob,
   stepFarmWorld,
 } from './farm-world.js';
 import { createFarmScene } from './scene3d.js';
@@ -62,6 +65,15 @@ function bootSunvaleMillstead() {
     },
     onBuyUpgrade(upgradeId) {
       purchaseUpgrade(state, upgradeId);
+    },
+    onStartMill(recipeId) {
+      return startMillJob(state, recipeId);
+    },
+    onCollectMill() {
+      return collectMillJobs(state);
+    },
+    onDeliverContract() {
+      return deliverContract(state);
     },
     onNewSeason() {
       state = createFarmWorld(seed + 1);

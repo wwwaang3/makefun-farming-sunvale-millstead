@@ -5,7 +5,7 @@
 
 import { computeCropStage } from './crops.js';
 import { createAnimal } from './animals.js';
-import { pushPopup } from './farm-world.js';
+import { SPRINKLER_ANCHORS, pushPopup } from './farm-world.js';
 
 export function parseShotParams(search) {
   const params = new URLSearchParams(search);
@@ -55,11 +55,14 @@ function setupCoverShot(state, sceneApi) {
   state.selectedSlot = 1; // Brass Watering Can
   state.upgrades.copper_hoe = true;
   state.upgrades.brass_can = true;
+  state.upgrades.brass_sprinkler = true;
+  state.millJobs = [{ recipeId: 'flour', daysLeft: 0, ready: true }];
+  state.contractIndex = 0;
   state.activeModal = null;
   state.bannerTimer = 0;
 
   state.inventory.seeds = { turnip: 8, wheat: 5, tomato: 4, pumpkin: 3, melon: 0, berry: 0 };
-  state.inventory.produce = { eggs: 3, wool: 2, pumpkin: 2, wheat: 0, tomato: 0, turnip: 0, melon: 0, berry: 0 };
+  state.inventory.produce = { flour: 2, eggs: 3, wool: 2, wheat: 4, tomato: 0, turnip: 0, pumpkin: 0, melon: 0, berry: 0, cloth: 0, jam: 0 };
 
   // Rich variety across all 24 Valley Meadow plots (tilled, watered, 4 growth stages)
   const layout = [
@@ -112,8 +115,11 @@ function setupCoverShot(state, sceneApi) {
   state.animals[3].z = 4.5;
 
   sceneApi.particles.spawn('water', 0.25, 0.3, 2.2, 18);
+  for (const anchor of SPRINKLER_ANCHORS) {
+    if (anchor.gridId === 'main') sceneApi.particles.spawn('sprinkler', anchor.x, anchor.y + 0.45, anchor.z, 12);
+  }
   sceneApi.particles.spawn('smoke', -8.55, 4.9, -6.75, 6);
-  sceneApi.particles.step(0.32);
+  sceneApi.particles.step(0.28);
   sceneApi.cameraRig.panX = -0.6;
   sceneApi.cameraRig.sunsetOverride = 0.08;
   sceneApi.cameraRig.zoom = 0.96;
@@ -129,12 +135,15 @@ function setupMarketShot(state, sceneApi) {
   state.terraceUnlocked = true;
   state.upgrades.copper_hoe = true;
   state.upgrades.brass_can = true;
+  state.upgrades.brass_sprinkler = true;
   state.upgrades.east_terrace = true;
+  state.millJobs = [{ recipeId: 'cloth', daysLeft: 0, ready: true }, { recipeId: 'jam', daysLeft: 1, ready: false }];
+  state.contractIndex = 1;
   state.activeModal = 'market';
   state.bannerTimer = 0;
 
   state.inventory.seeds = { turnip: 0, wheat: 6, tomato: 4, pumpkin: 3, melon: 7, berry: 0 };
-  state.inventory.produce = { melon: 4, eggs: 4, wool: 2, wheat: 6, tomato: 3, turnip: 0, pumpkin: 0, berry: 0 };
+  state.inventory.produce = { melon: 4, eggs: 4, wool: 2, wheat: 6, tomato: 3, turnip: 0, pumpkin: 0, berry: 0, flour: 1, cloth: 0, jam: 0 };
 
   for (const plot of state.plots) {
     plot.unlocked = true;
@@ -153,6 +162,8 @@ function setupMarketShot(state, sceneApi) {
   state.farmer.yaw = 1.4;
   state.hoveredPlotId = 'terrace-1-0';
 
+  sceneApi.particles.spawn('sprinkler', SPRINKLER_ANCHORS[3].x, SPRINKLER_ANCHORS[3].y + 0.45, SPRINKLER_ANCHORS[3].z, 12);
+  sceneApi.particles.step(0.18);
   // Shift camera right so the Bridge & unlocked East Terrace (Star-Melons!) center cleanly in the left 68%
   sceneApi.cameraRig.panX = 7.6;
   sceneApi.cameraRig.zoom = 1.02;
@@ -169,16 +180,19 @@ function setupSunsetShot(state, sceneApi) {
   state.terraceUnlocked = true;
   state.upgrades.copper_hoe = true;
   state.upgrades.brass_can = true;
+  state.upgrades.brass_sprinkler = true;
   state.upgrades.silver_scythe = true;
   state.upgrades.east_terrace = true;
   state.upgrades.extra_hen = true;
   state.upgrades.extra_sheep = true;
+  state.millJobs = [{ recipeId: 'jam', daysLeft: 1, ready: false }];
+  state.contractIndex = 2;
   state.animals.push(createAnimal('sheep-3', 'sheep', -9.2, 2.6, 0.5));
   state.activeModal = null;
   state.bannerTimer = 0;
 
   state.inventory.seeds = { turnip: 4, wheat: 5, tomato: 0, pumpkin: 4, melon: 0, berry: 6 };
-  state.inventory.produce = { berry: 8, eggs: 4, wool: 3, pumpkin: 5, wheat: 6, turnip: 0, tomato: 0, melon: 0 };
+  state.inventory.produce = { berry: 8, eggs: 4, wool: 3, pumpkin: 5, wheat: 6, jam: 1, turnip: 0, tomato: 0, melon: 0, flour: 0, cloth: 0 };
 
   for (const plot of state.plots) {
     plot.unlocked = true;
@@ -229,10 +243,13 @@ function setupLedgerShot(state, sceneApi) {
   state.energy = 100;
   state.cropsHarvested = 148;
   state.animalGoodsCollected = 34;
+  state.artisanCrafted = 14;
+  state.contractsFilled = 4;
   state.terraceUnlocked = true;
   state.upgrades = {
     copper_hoe: true,
     brass_can: true,
+    brass_sprinkler: true,
     silver_scythe: true,
     east_terrace: true,
     extra_hen: true,

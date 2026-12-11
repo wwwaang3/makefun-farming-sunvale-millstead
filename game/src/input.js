@@ -33,6 +33,12 @@ export function attachInputController(canvasElement, getState, sceneApi, hudCall
       hudCallbacks.onEndDay();
       return;
     }
+    if (key === 'f') {
+      if (hudCallbacks.onCollectMill() === 0 && !hudCallbacks.onDeliverContract()) {
+        hudCallbacks.onToggleModal('market');
+      }
+      return;
+    }
     if (key === 'q') {
       sceneApi.cameraRig.yawOffset = Math.max(-0.45, sceneApi.cameraRig.yawOffset - 0.15);
       return;

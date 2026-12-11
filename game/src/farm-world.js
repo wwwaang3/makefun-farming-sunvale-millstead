@@ -16,20 +16,30 @@ import {
   START_GOLD,
   TERRACE_GRID,
   TOTAL_CALENDAR_DAYS,
+  WATERMILL_POS,
   WORLD_BOUNDS,
 } from './config.js';
 import { createRng } from './random.js';
 import { CROP_ORDER, computeCropStage, getCropSpec, isCropInSeason, isPlotReadyToHarvest } from './crops.js';
 import { advanceAnimalsNewDay, ANIMAL_SPECS, createAnimal, createInitialAnimals, tendAnimal, tickAnimals } from './animals.js';
 import {
+  ARTISAN_RECIPES,
   buildSeasonCalendar,
   calculateLedgerGrade,
+  CONTRACT_POOL,
   getDayForecast,
   getProducePrice,
   getSeedPrice,
   PRODUCE_CATALOG,
   UPGRADE_CATALOG,
 } from './economy.js';
+
+export const SPRINKLER_ANCHORS = [
+  { x: MAIN_GRID.originX + PLOT_STEP * 1.5, z: MAIN_GRID.originZ + PLOT_STEP * 0.5, y: MAIN_GRID.elevation, gridId: 'main' },
+  { x: MAIN_GRID.originX + PLOT_STEP * 3.5, z: MAIN_GRID.originZ + PLOT_STEP * 1.5, y: MAIN_GRID.elevation, gridId: 'main' },
+  { x: MAIN_GRID.originX + PLOT_STEP * 1.5, z: MAIN_GRID.originZ + PLOT_STEP * 2.5, y: MAIN_GRID.elevation, gridId: 'main' },
+  { x: TERRACE_GRID.originX + PLOT_STEP * 0.5, z: TERRACE_GRID.originZ + PLOT_STEP * 1.5, y: TERRACE_GRID.elevation, gridId: 'terrace' },
+];
 
 export const TOOLS = [
   { id: 'hoe', label: 'Hoe', key: '1' },
@@ -58,11 +68,16 @@ export function createFarmWorld(seed = 42) {
     maxEnergy: MAX_ENERGY,
     cropsHarvested: 0,
     animalGoodsCollected: 0,
+    artisanCrafted: 0,
+    contractsFilled: 0,
+    contractIndex: 0,
+    millJobs: [],
     harvestBreakdown: {},
     terraceUnlocked: false,
     upgrades: {
       copper_hoe: false,
       brass_can: false,
+      brass_sprinkler: false,
       silver_scythe: false,
       east_terrace: false,
       extra_hen: false,
@@ -71,24 +86,8 @@ export function createFarmWorld(seed = 42) {
     plots,
     animals: createInitialAnimals(rng),
     inventory: {
-      seeds: {
-        turnip: 6,
-        wheat: 4,
-        tomato: 2,
-        pumpkin: 0,
-        melon: 0,
-        berry: 0,
-      },
-      produce: {
-        turnip: 0,
-        wheat: 0,
-        tomato: 0,
-        pumpkin: 0,
-        melon: 0,
-        berry: 0,
-        eggs: 0,
-        wool: 0,
-      },
+      seeds: { turnip: 6, wheat: 4, tomato: 2, pumpkin: 0, melon: 0, berry: 0 },
+      produce: { turnip: 0, wheat: 0, tomato: 0, pumpkin: 0, melon: 0, berry: 0, eggs: 0, wool: 0, flour: 0, cloth: 0, jam: 0 },
     },
     selectedSlot: 0,
     farmer: {
@@ -179,7 +178,7 @@ export function getHotbarSlots(state) {
   const seedSet = new Set(seedSlots);
 
   // Prioritize animal goods and crops NOT already shown as seeds in slots 4-6
-  const produceOrder = ['eggs', 'wool', 'berry', 'melon', 'pumpkin', 'tomato', 'wheat', 'turnip'];
+  const produceOrder = ['flour', 'jam', 'cloth', 'eggs', 'wool', 'berry', 'melon', 'pumpkin', 'tomato', 'wheat', 'turnip'];
   const distinctFirst = produceOrder.filter((id) => !seedSet.has(id));
   const remaining = produceOrder.filter((id) => seedSet.has(id));
   const prioritized = [...distinctFirst, ...remaining];
@@ -307,31 +306,27 @@ function executePendingAction(state, pending) {
 
 export function getTargetPlotInFront(state) {
   const f = state.farmer;
-  const probeX = f.x + Math.sin(f.yaw) * 1.15;
-  const probeZ = f.z + Math.cos(f.yaw) * 1.15;
-  return findNearestPlot(state, probeX, probeZ, 1.55);
+  return findNearestPlot(state, f.x + Math.sin(f.yaw) * 1.15, f.z + Math.cos(f.yaw) * 1.15, 1.55);
 }
 
-export function findNearestPlot(state, x, z, maxRadius = 1.45) {
-  let best = null;
-  let bestDist = maxRadius;
-  for (const plot of state.plots) {
-    const d = Math.hypot(plot.x - x, plot.z - z);
-    if (d < bestDist) {
-      bestDist = d;
-      best = plot;
-    }
+function findNearestItem(items, x, z, maxRadius) {
+  let best = null, bestDist = maxRadius;
+  for (const it of items) {
+    const d = Math.hypot(it.x - x, it.z - z);
+    if (d < bestDist) { bestDist = d; best = it; }
   }
   return best;
 }
 
+export function findNearestPlot(state, x, z, maxRadius = 1.45) {
+  return findNearestItem(state.plots, x, z, maxRadius);
+}
+
 export function handleWorldInteraction(state, worldPos) {
-  const animal = findNearestAnimal(state, worldPos.x, worldPos.z, 1.05);
+  const animal = findNearestItem(state.animals, worldPos.x, worldPos.z, 1.05);
   if (animal) {
-    const dist = Math.hypot(animal.x - state.farmer.x, animal.z - state.farmer.z);
-    if (dist <= 2.2) {
-      interactWithAnimal(state, animal);
-    } else {
+    if (Math.hypot(animal.x - state.farmer.x, animal.z - state.farmer.z) <= 2.2) interactWithAnimal(state, animal);
+    else {
       state.farmer.targetX = animal.x;
       state.farmer.targetZ = animal.z;
       state.pendingAction = { type: 'animal', animalId: animal.id };
@@ -341,8 +336,7 @@ export function handleWorldInteraction(state, worldPos) {
 
   const plot = findNearestPlot(state, worldPos.x, worldPos.z, 1.25);
   if (plot) {
-    const dist = Math.hypot(plot.x - state.farmer.x, plot.z - state.farmer.z);
-    if (dist <= 2.35) {
+    if (Math.hypot(plot.x - state.farmer.x, plot.z - state.farmer.z) <= 2.35) {
       faceToward(state.farmer, plot.x, plot.z);
       applySelectedSlotToPlot(state, plot);
     } else {
@@ -355,10 +349,8 @@ export function handleWorldInteraction(state, worldPos) {
 
   const landmark = findNearestLandmark(worldPos.x, worldPos.z);
   if (landmark) {
-    const dist = Math.hypot(landmark.x - state.farmer.x, landmark.z - state.farmer.z);
-    if (dist <= 2.6) {
-      interactWithLandmark(state, landmark.id);
-    } else {
+    if (Math.hypot(landmark.x - state.farmer.x, landmark.z - state.farmer.z) <= 2.6) interactWithLandmark(state, landmark.id);
+    else {
       state.farmer.targetX = landmark.x;
       state.farmer.targetZ = landmark.z;
       state.pendingAction = { type: 'landmark', landmark: landmark.id };
@@ -371,56 +363,29 @@ export function handleWorldInteraction(state, worldPos) {
   state.farmer.targetZ = Math.max(WORLD_BOUNDS.minZ, Math.min(WORLD_BOUNDS.maxZ, worldPos.z));
 }
 
-function findNearestAnimal(state, x, z, maxRadius) {
-  let best = null;
-  let bestDist = maxRadius;
-  for (const animal of state.animals) {
-    const d = Math.hypot(animal.x - x, animal.z - z);
-    if (d < bestDist) {
-      bestDist = d;
-      best = animal;
-    }
-  }
-  return best;
-}
-
 function findNearestLandmark(x, z) {
-  const candidates = [
+  const list = [
     { id: 'cottage', x: FARMHOUSE_POS.x + 0.6, z: FARMHOUSE_POS.z + 2.1, r: 2.2 },
     { id: 'bin', x: SHIPPING_BIN_POS.x, z: SHIPPING_BIN_POS.z, r: 1.5 },
     { id: 'anvil', x: ANVIL_BENCH_POS.x, z: ANVIL_BENCH_POS.z, r: 1.5 },
+    { id: 'mill', x: WATERMILL_POS.x, z: WATERMILL_POS.z + 1.1, r: 2.0 },
   ];
-  for (const c of candidates) {
-    if (Math.hypot(c.x - x, c.z - z) <= c.r) return c;
-  }
-  return null;
+  return list.find((c) => Math.hypot(c.x - x, c.z - z) <= c.r) ?? null;
 }
 
 function faceToward(farmer, tx, tz) {
-  const dx = tx - farmer.x;
-  const dz = tz - farmer.z;
-  if (Math.hypot(dx, dz) > 0.01) {
-    farmer.yaw = Math.atan2(dx, dz);
-  }
+  const dx = tx - farmer.x, dz = tz - farmer.z;
+  if (Math.hypot(dx, dz) > 0.01) farmer.yaw = Math.atan2(dx, dz);
 }
 
 export function triggerSpaceAction(state) {
-  const nearbyAnimal = findNearestAnimal(state, state.farmer.x, state.farmer.z, 1.75);
-  if (nearbyAnimal) {
-    interactWithAnimal(state, nearbyAnimal);
-    return;
-  }
-  const nearbyLandmark = findNearestLandmark(state.farmer.x, state.farmer.z);
-  if (nearbyLandmark && nearbyLandmark.id !== 'anvil') {
-    interactWithLandmark(state, nearbyLandmark.id);
-    return;
-  }
-  const targetPlot = getTargetPlotInFront(state) ?? findNearestPlot(state, state.farmer.x, state.farmer.z, 1.8);
-  if (targetPlot) {
-    applySelectedSlotToPlot(state, targetPlot);
-  } else {
-    setStatus(state, 'Move near a plot, animal, or the Shipping Bin to act.');
-  }
+  const animal = findNearestItem(state.animals, state.farmer.x, state.farmer.z, 1.75);
+  if (animal) return interactWithAnimal(state, animal);
+  const landmark = findNearestLandmark(state.farmer.x, state.farmer.z);
+  if (landmark && landmark.id !== 'anvil') return interactWithLandmark(state, landmark.id);
+  const plot = getTargetPlotInFront(state) ?? findNearestPlot(state, state.farmer.x, state.farmer.z, 1.8);
+  if (plot) applySelectedSlotToPlot(state, plot);
+  else setStatus(state, 'Move near a plot, animal, or landmark to act.');
 }
 
 function interactWithLandmark(state, landmarkId) {
@@ -437,6 +402,8 @@ function interactWithLandmark(state, landmarkId) {
     }
   } else if (landmarkId === 'anvil') {
     state.activeModal = 'market';
+  } else if (landmarkId === 'mill') {
+    if (collectMillJobs(state) === 0) state.activeModal = 'market';
   }
 }
 
@@ -526,52 +493,28 @@ export function useToolOnPlot(state, toolId, plot) {
   let harvestedCount = 0;
 
   for (const target of targets) {
-    if (toolId === 'hoe') {
-      if (target.withered) {
-        target.cropId = null;
-        target.daysGrown = 0;
-        target.stage = 0;
-        target.withered = false;
-        target.tilled = true;
-        actedCount++;
-        pushEvent(state, { kind: 'till', x: target.x, y: target.y + 0.15, z: target.z });
-      } else if (!target.tilled) {
-        target.tilled = true;
-        actedCount++;
-        pushEvent(state, { kind: 'till', x: target.x, y: target.y + 0.15, z: target.z });
-      }
-    } else if (toolId === 'can') {
-      if (target.tilled && !target.watered) {
-        target.watered = true;
-        actedCount++;
-        pushEvent(state, { kind: 'water', x: target.x, y: target.y + 0.25, z: target.z });
-      }
-    } else if (toolId === 'scythe') {
-      if (isPlotReadyToHarvest(target)) {
-        const spec = getCropSpec(target.cropId);
-        const yieldQty = spec.yieldCount;
-        state.inventory.produce[spec.id] = (state.inventory.produce[spec.id] ?? 0) + yieldQty;
-        state.cropsHarvested += yieldQty;
-        state.harvestBreakdown[spec.id] = (state.harvestBreakdown[spec.id] ?? 0) + yieldQty;
-
-        const dayInfo = getCurrentDayInfo(state);
-        const unitPrice = getProducePrice(spec.id, dayInfo, state.upgrades);
-        harvestedGold += unitPrice * yieldQty;
-        harvestedCount += yieldQty;
-        actedCount++;
-
-        pushEvent(state, { kind: 'harvest', x: target.x, y: target.y + 0.5, z: target.z, color: spec.accentColor });
-        pushPopup(state, `+${yieldQty} ${spec.name}`, target.x, target.y + 1.4, target.z, '#ffe57a');
-
-        if (spec.regrowDays > 0) {
-          target.daysGrown = Math.max(1, spec.daysToGrow - spec.regrowDays);
-          target.stage = computeCropStage(spec.id, target.daysGrown);
-        } else {
-          target.cropId = null;
-          target.daysGrown = 0;
-          target.stage = 0;
-        }
-      }
+    if (toolId === 'hoe' && (target.withered || !target.tilled)) {
+      if (target.withered) { target.cropId = null; target.daysGrown = 0; target.stage = 0; target.withered = false; }
+      target.tilled = true;
+      actedCount++;
+      pushEvent(state, { kind: 'till', x: target.x, y: target.y + 0.15, z: target.z });
+    } else if (toolId === 'can' && target.tilled && !target.watered) {
+      target.watered = true;
+      actedCount++;
+      pushEvent(state, { kind: 'water', x: target.x, y: target.y + 0.25, z: target.z });
+    } else if (toolId === 'scythe' && isPlotReadyToHarvest(target)) {
+      const spec = getCropSpec(target.cropId), qty = spec.yieldCount;
+      state.inventory.produce[spec.id] = (state.inventory.produce[spec.id] ?? 0) + qty;
+      state.cropsHarvested += qty;
+      state.harvestBreakdown[spec.id] = (state.harvestBreakdown[spec.id] ?? 0) + qty;
+      harvestedGold += getProducePrice(spec.id, getCurrentDayInfo(state), state.upgrades) * qty;
+      harvestedCount += qty;
+      actedCount++;
+      pushEvent(state, { kind: 'harvest', x: target.x, y: target.y + 0.5, z: target.z, color: spec.accentColor });
+      pushPopup(state, `+${qty} ${spec.name}`, target.x, target.y + 1.4, target.z, '#ffe57a');
+      target.daysGrown = spec.regrowDays > 0 ? Math.max(1, spec.daysToGrow - spec.regrowDays) : 0;
+      if (spec.regrowDays === 0) target.cropId = null;
+      target.stage = target.cropId ? computeCropStage(spec.id, target.daysGrown) : 0;
     }
   }
 
@@ -735,14 +678,121 @@ export function advanceDay(state) {
   }
 
   const animalGoods = advanceAnimalsNewDay(state.animals);
+  let millReadyNow = 0;
+  for (const job of state.millJobs) {
+    if (!job.ready) {
+      job.daysLeft = Math.max(0, job.daysLeft - 1);
+      if (job.daysLeft === 0) {
+        job.ready = true;
+        millReadyNow++;
+      }
+    }
+  }
+
+  let sprinklerWatered = 0;
+  if (state.upgrades.brass_sprinkler) {
+    for (const anchor of SPRINKLER_ANCHORS) {
+      if (anchor.gridId === 'terrace' && !state.terraceUnlocked) continue;
+      for (const plot of state.plots) {
+        if (plot.unlocked && plot.tilled && !plot.watered && Math.hypot(plot.x - anchor.x, plot.z - anchor.z) <= 2.15) {
+          plot.watered = true;
+          sprinklerWatered++;
+        }
+      }
+      pushEvent(state, { kind: 'water', x: anchor.x, y: anchor.y + 0.35, z: anchor.z });
+    }
+  }
+
   pushEvent(state, { kind: 'newday', x: state.farmer.x, y: 1.0, z: state.farmer.z });
 
-  const weatherNote = rainWater ? 'Gentle rain watered all tilled beds.' : 'Clear sunlit skies await.';
-  const fairNote = dayInfo.isFair
-    ? ` HARVEST FAIR TODAY: ${getCropSpec(dayInfo.fairCropId).name} +45% value!`
-    : '';
-  const animalNote = animalGoods > 0 ? ` ${animalGoods} animal goods ready in pasture.` : '';
-  setStatus(state, `${dayInfo.season} Day ${dayInfo.dayInSeason}: ${weatherNote}${animalNote}${fairNote}`);
+  const weatherNote = rainWater ? 'Gentle rain watered all tilled beds.' : sprinklerWatered > 0 ? `Sprinklers watered ${sprinklerWatered} plots.` : 'Clear sunlit skies await.';
+  const fairNote = dayInfo.isFair ? ` HARVEST FAIR TODAY: ${getCropSpec(dayInfo.fairCropId).name} +45% value!` : '';
+  const animalNote = animalGoods > 0 ? ` ${animalGoods} animal goods ready.` : '';
+  const millNote = millReadyNow > 0 ? ` Mill finished ${millReadyNow} artisan batch!` : '';
+  setStatus(state, `${dayInfo.season} Day ${dayInfo.dayInSeason}: ${weatherNote}${animalNote}${millNote}${fairNote}`);
+}
+
+export function startMillJob(state, recipeId) {
+  const recipe = ARTISAN_RECIPES.find((r) => r.id === recipeId);
+  if (!recipe) return false;
+  if (state.millJobs.length >= 3) {
+    setStatus(state, 'Mill queue full (3 max). Collect ready artisan goods first!');
+    return false;
+  }
+  const have = state.inventory.produce[recipe.inputId] ?? 0;
+  if (have < recipe.inputQty) {
+    setStatus(state, `Need ${recipe.inputQty}x ${PRODUCE_CATALOG[recipe.inputId].name} to mill ${recipe.name}.`);
+    return false;
+  }
+  state.inventory.produce[recipe.inputId] = have - recipe.inputQty;
+  state.millJobs.push({ recipeId, daysLeft: recipe.days, ready: false });
+  pushEvent(state, { kind: 'plant', x: WATERMILL_POS.x, y: 1.6, z: WATERMILL_POS.z });
+  setStatus(state, `Watermill milling ${recipe.name} (${recipe.days}d).`);
+  return true;
+}
+
+export function collectMillJobs(state) {
+  let collected = 0;
+  for (let i = state.millJobs.length - 1; i >= 0; i--) {
+    const job = state.millJobs[i];
+    if (!job.ready) continue;
+    const recipe = ARTISAN_RECIPES.find((r) => r.id === job.recipeId);
+    if (recipe) {
+      state.inventory.produce[recipe.id] = (state.inventory.produce[recipe.id] ?? 0) + 1;
+      state.artisanCrafted += 1;
+      collected++;
+      pushPopup(state, `+1 ${recipe.name}`, WATERMILL_POS.x + 0.3, 3.3, WATERMILL_POS.z + 0.3, '#ffe788');
+    }
+    state.millJobs.splice(i, 1);
+  }
+  if (collected > 0) {
+    pushEvent(state, { kind: 'harvest', x: WATERMILL_POS.x + 0.3, y: 2.2, z: WATERMILL_POS.z + 0.5, color: '#ffe57a' });
+    setStatus(state, `Collected ${collected} artisan good${collected > 1 ? 's' : ''} from the Watermill!`);
+  }
+  return collected;
+}
+
+export function getMillBadgeText(state) {
+  const readyJob = state.millJobs.find((j) => j.ready);
+  if (readyJob) {
+    const name = ARTISAN_RECIPES.find((r) => r.id === readyJob.recipeId)?.name.replace('Artisan ', '').replace('Fine ', '').replace('Crystal ', '') ?? 'Goods';
+    return `Mill: ${name} Ready!`;
+  }
+  const activeJob = state.millJobs[0];
+  if (activeJob) {
+    const name = ARTISAN_RECIPES.find((r) => r.id === activeJob.recipeId)?.name.replace('Artisan ', '').replace('Fine ', '').replace('Crystal ', '') ?? 'Batch';
+    return `Milling ${name} ${activeJob.daysLeft}d`;
+  }
+  return null;
+}
+
+export function getContractProgress(state) {
+  const contract = CONTRACT_POOL[state.contractIndex % CONTRACT_POOL.length];
+  const reqs = contract.reqs.map((req) => {
+    const have = state.inventory.produce[req.id] ?? 0;
+    const shortName = PRODUCE_CATALOG[req.id].name.replace('Artisan ', '').replace('Golden ', '').replace('Fresh ', '').replace('Star-', '').replace('Honey ', '').replace('Crystal ', '').replace('Fine ', '');
+    return { id: req.id, name: shortName, have, need: req.qty, met: have >= req.qty };
+  });
+  return { ...contract, reqs, allMet: reqs.every((r) => r.met) };
+}
+
+export function deliverContract(state) {
+  const progress = getContractProgress(state);
+  if (!progress.allMet) {
+    setStatus(state, `Collect ${progress.reqs.map((r) => `${r.need} ${r.name}`).join(' + ')} to deliver.`);
+    return false;
+  }
+  for (const r of progress.reqs) {
+    state.inventory.produce[r.id] = (state.inventory.produce[r.id] ?? 0) - r.qty;
+  }
+  state.gold += progress.bonusGold;
+  state.totalEarnings += progress.bonusGold;
+  state.contractsFilled += 1;
+  state.contractIndex = (state.contractIndex + 1) % CONTRACT_POOL.length;
+  pushEvent(state, { kind: 'upgrade', x: state.farmer.x, y: 1.3, z: state.farmer.z });
+  pushPopup(state, `Contract +${progress.bonusGold}g!`, state.farmer.x, 2.2, state.farmer.z, '#ffe066');
+  setStatus(state, `Delivered ${progress.title} for +${progress.bonusGold}g bonus!`);
+  return true;
 }
 
 export function getLedgerSummary(state) {
@@ -752,10 +802,12 @@ export function getLedgerSummary(state) {
     goldOnHand: state.gold,
     cropsHarvested: state.cropsHarvested,
     animalGoods: state.animalGoodsCollected,
+    artisanCrafted: state.artisanCrafted,
+    contractsFilled: state.contractsFilled,
     upgradesOwned: upgradesCount,
     upgradesTotal: UPGRADE_CATALOG.length,
     terraceUnlocked: state.terraceUnlocked,
-    grade: calculateLedgerGrade(state.totalEarnings, state.terraceUnlocked, upgradesCount),
+    grade: calculateLedgerGrade(state.totalEarnings, state.terraceUnlocked, upgradesCount, state.contractsFilled),
     breakdown: state.harvestBreakdown,
   };
 }

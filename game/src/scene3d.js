@@ -12,18 +12,20 @@ import {
   PLOT_SIZE,
   PLOT_STEP,
   TERRACE_GRID,
+  WATERMILL_POS,
 } from './config.js';
 import { createGoldenSkyDome, createTerrainTextures } from './terrain-art.js';
 import {
   buildAnimalMesh,
   buildBarnAndPasture,
+  buildBrassSprinkler,
   buildCropStageMesh,
   buildFarmerRig,
   buildFarmhouseCottage,
   buildPropsCollection,
   buildWatermillAndBrook,
 } from './models3d.js';
-import { getActiveSlotItem, getCurrentDayInfo, getTargetPlotInFront } from './farm-world.js';
+import { getActiveSlotItem, getCurrentDayInfo, getMillBadgeText, getTargetPlotInFront, SPRINKLER_ANCHORS } from './farm-world.js';
 
 export function createFarmScene(container, popupLayer) {
   const renderer = new THREE.WebGLRenderer({ antialias: true, powerPreference: 'high-performance' });
@@ -106,10 +108,18 @@ export function createFarmScene(container, popupLayer) {
   const reticle = buildTargetReticle();
   scene.add(reticle);
 
-  // Animal meshes
+  // Animal meshes & Brass Sprinklers
   const animalViews = new Map();
   const animalGroup = new THREE.Group();
   scene.add(animalGroup);
+
+  const sprinklerViews = SPRINKLER_ANCHORS.map((anchor) => {
+    const built = buildBrassSprinkler();
+    built.root.position.set(anchor.x, anchor.y + 0.04, anchor.z);
+    built.root.visible = false;
+    scene.add(built.root);
+    return { anchor, ...built };
+  });
 
   // Particles
   const particles = createParticlePool(scene);
@@ -131,6 +141,7 @@ export function createFarmScene(container, popupLayer) {
   let elapsed = 0;
   let smokeCooldown = 0;
   let splashCooldown = 0;
+  let rainCooldown = 0;
 
   function resize(width, height) {
     const w = Math.max(1, width);
@@ -201,15 +212,22 @@ export function createFarmScene(container, popupLayer) {
       reticle.visible = false;
     }
 
+    // Sync sprinklers & ambient mist
+    const hasSprinkler = Boolean(state.upgrades.brass_sprinkler);
+    for (const s of sprinklerViews) {
+      const show = hasSprinkler && (s.anchor.gridId !== 'terrace' || state.terraceUnlocked);
+      s.root.visible = show;
+      if (show) s.spinner.rotation.y += dt * 4.5;
+    }
+
     // Watermill wheel rotation, foam pulse & river animation
     watermill.wheelPivot.rotation.x -= dt * 1.15;
     if (watermill.foamRing) {
-      const fPulse = 0.92 + Math.sin(elapsed * 4.5) * 0.14;
-      watermill.foamRing.scale.setScalar(fPulse);
+      watermill.foamRing.scale.setScalar(0.92 + Math.sin(elapsed * 4.5) * 0.14);
     }
     textures.waterBump.offset.y -= dt * 0.32;
 
-    // Ambient chimney smoke & mill splashes
+    // Ambient chimney smoke, mill splashes, sprinkler mist & rain
     smokeCooldown -= dt;
     if (smokeCooldown <= 0) {
       smokeCooldown = 0.55;
@@ -219,6 +237,16 @@ export function createFarmScene(container, popupLayer) {
     if (splashCooldown <= 0) {
       splashCooldown = 0.25;
       particles.spawn('water', 5.85, 0.2, -5.1, 2);
+      if (hasSprinkler) {
+        for (const s of sprinklerViews) {
+          if (s.root.visible) particles.spawn('sprinkler', s.anchor.x, s.anchor.y + 0.45, s.anchor.z, 2);
+        }
+      }
+    }
+    rainCooldown -= dt;
+    if (rainCooldown <= 0 && getCurrentDayInfo(state).weather === 'Rainy') {
+      rainCooldown = 0.08;
+      particles.spawn('rain', 0, 6.5, 0, 6);
     }
 
     // Consume simulation events into particles
@@ -597,6 +625,8 @@ function createParticlePool(scene) {
     const colorMap = {
       soil: '#7b5234',
       water: '#6be7ff',
+      sprinkler: '#89efff',
+      rain: '#c8ecff',
       harvest: customColor || '#ffe169',
       leaf: '#74d154',
       smoke: '#f7eee0',
@@ -608,27 +638,28 @@ function createParticlePool(scene) {
       const mat = new THREE.MeshBasicMaterial({
         color,
         transparent: true,
-        opacity: kind === 'smoke' ? 0.36 : 0.92,
+        opacity: kind === 'smoke' ? 0.36 : kind === 'rain' ? 0.62 : 0.92,
       });
       const mesh = new THREE.Mesh(geo, mat);
-      const spread = kind === 'firefly' ? 1.8 : 0.45;
+      const spread = kind === 'firefly' ? 1.8 : kind === 'rain' ? 18.0 : 0.45;
       mesh.position.set(
         x + (Math.random() - 0.5) * spread,
         y + Math.random() * (kind === 'firefly' ? 0.8 : 0.2),
         z + (Math.random() - 0.5) * spread,
       );
-      const scale = kind === 'smoke' ? 1.9 : kind === 'firefly' ? 0.5 : 0.8 + Math.random() * 0.65;
-      mesh.scale.setScalar(scale);
+      if (kind === 'rain') mesh.scale.set(0.32, 3.2, 0.32);
+      else mesh.scale.setScalar(kind === 'smoke' ? 1.9 : kind === 'firefly' ? 0.5 : kind === 'sprinkler' ? 0.7 : 0.8 + Math.random() * 0.65);
       scene.add(mesh);
 
+      const angle = Math.random() * Math.PI * 2;
       active.push({
         mesh,
         kind,
-        vx: (Math.random() - 0.5) * (kind === 'smoke' || kind === 'firefly' ? 0.38 : 2.6),
-        vy: kind === 'smoke' ? 0.95 + Math.random() * 0.45 : kind === 'firefly' ? 0.25 + Math.random() * 0.3 : 1.9 + Math.random() * 2.1,
-        vz: (Math.random() - 0.5) * (kind === 'smoke' || kind === 'firefly' ? 0.38 : 2.6),
+        vx: kind === 'sprinkler' ? Math.cos(angle) * 2.3 : kind === 'rain' ? -1.4 : (Math.random() - 0.5) * (kind === 'smoke' || kind === 'firefly' ? 0.38 : 2.6),
+        vy: kind === 'smoke' ? 0.95 + Math.random() * 0.45 : kind === 'firefly' ? 0.25 + Math.random() * 0.3 : kind === 'rain' ? -12.5 : 1.7 + Math.random() * 1.9,
+        vz: kind === 'sprinkler' ? Math.sin(angle) * 2.3 : kind === 'rain' ? 0.6 : (Math.random() - 0.5) * (kind === 'smoke' || kind === 'firefly' ? 0.38 : 2.6),
         age: 0,
-        life: kind === 'smoke' ? 1.9 : kind === 'firefly' ? 2.4 : 0.58 + Math.random() * 0.35,
+        life: kind === 'smoke' ? 1.9 : kind === 'firefly' ? 2.4 : kind === 'rain' ? 0.65 : 0.58 + Math.random() * 0.35,
       });
     }
   }
@@ -643,16 +674,13 @@ function createParticlePool(scene) {
         active.splice(i, 1);
         continue;
       }
-      if (p.kind !== 'smoke' && p.kind !== 'firefly') {
-        p.vy -= 7.8 * dt;
-      } else if (p.kind === 'smoke') {
-        p.mesh.scale.multiplyScalar(1 + dt * 0.55);
-      }
+      if (p.kind !== 'smoke' && p.kind !== 'firefly' && p.kind !== 'rain') p.vy -= 7.8 * dt;
+      else if (p.kind === 'smoke') p.mesh.scale.multiplyScalar(1 + dt * 0.55);
       p.mesh.position.x += p.vx * dt;
       p.mesh.position.y += p.vy * dt;
       p.mesh.position.z += p.vz * dt;
       const alpha = 1 - p.age / p.life;
-      p.mesh.material.opacity = (p.kind === 'smoke' ? 0.35 : 0.95) * alpha;
+      p.mesh.material.opacity = (p.kind === 'smoke' ? 0.35 : p.kind === 'rain' ? 0.6 : 0.95) * alpha;
     }
   }
 
@@ -665,6 +693,19 @@ function syncFloatingPopups(state, popupLayer, camera, renderer) {
   const height = renderer.domElement.clientHeight || 800;
 
   popupLayer.innerHTML = '';
+  const millText = state.activeModal !== 'ledger' ? getMillBadgeText(state) : null;
+  if (millText) {
+    const vec = new THREE.Vector3(WATERMILL_POS.x + 0.1, 4.35, WATERMILL_POS.z);
+    vec.project(camera);
+    if (vec.z <= 1) {
+      const el = document.createElement('div');
+      el.className = `mill-badge ${millText.includes('Ready') ? 'ready' : ''}`;
+      el.textContent = millText;
+      el.style.left = `${((vec.x * 0.5 + 0.5) * width).toFixed(1)}px`;
+      el.style.top = `${((-vec.y * 0.5 + 0.5) * height).toFixed(1)}px`;
+      popupLayer.appendChild(el);
+    }
+  }
   for (const popup of state.popups) {
     const vec = new THREE.Vector3(popup.x, popup.y, popup.z);
     vec.project(camera);

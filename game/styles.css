@@ -190,17 +190,107 @@ body {
   color: #2f1704;
 }
 
-/* Status Toast */
+/* Status Toast & Fair Contract Pill */
+.contract-pill {
+  position: absolute;
+  top: 56px;
+  left: 12px;
+  padding: 6px 11px;
+  background: rgba(251, 242, 221, 0.93);
+  border: 1.8px solid #9d713d;
+  border-radius: 11px;
+  box-shadow: 0 5px 14px rgba(36, 20, 8, 0.22);
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+}
+
+.contract-top {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 11.5px;
+  font-weight: 800;
+}
+
+.contract-title {
+  color: #5b3719;
+}
+
+.contract-reward {
+  color: #965704;
+  background: rgba(247, 200, 67, 0.28);
+  padding: 1px 6px;
+  border-radius: 6px;
+}
+
+.contract-reqs {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 11px;
+  font-weight: 700;
+  color: #775332;
+}
+
+.req-item.met {
+  color: #2f6c1f;
+  font-weight: 800;
+}
+
+.mill-badge {
+  position: absolute;
+  transform: translate(-50%, -100%);
+  padding: 3px 9px;
+  border-radius: 999px;
+  background: rgba(251, 242, 221, 0.94);
+  border: 1.8px solid #8f6232;
+  color: #4f3117;
+  font-size: 11px;
+  font-weight: 800;
+  white-space: nowrap;
+  box-shadow: 0 4px 12px rgba(24, 12, 4, 0.3);
+}
+
+.mill-badge.ready {
+  background: linear-gradient(180deg, #fff5cf, #f7d274);
+  border-color: #9e590d;
+  color: #421f04;
+}
+
+.mill-queue-bar {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 5px;
+  margin-bottom: 5px;
+}
+
+.mill-chip {
+  font-size: 10.5px;
+  font-weight: 800;
+  padding: 2px 7px;
+  border-radius: 7px;
+  background: rgba(143, 98, 50, 0.14);
+  border: 1px solid #b58c56;
+  color: #4c3018;
+}
+
+.mill-chip.ready {
+  background: #d8ecc9;
+  border-color: #548a3e;
+  color: #28521a;
+}
+
 .status-toast {
   position: absolute;
-  top: 64px;
-  left: 16px;
-  max-width: 560px;
+  top: 108px;
+  left: 12px;
+  max-width: 520px;
   padding: 6px 12px;
   border-radius: 10px;
-  background: rgba(74, 47, 24, 0.8);
+  background: rgba(74, 47, 24, 0.82);
   color: #fbf0d8;
-  font-size: 12.5px;
+  font-size: 12px;
   font-weight: 600;
   box-shadow: 0 4px 12px rgba(28, 16, 6, 0.25);
 }
@@ -538,6 +628,10 @@ body {
   grid-template-columns: repeat(2, 1fr);
   gap: 10px;
   margin-bottom: 14px;
+}
+
+.ledger-grid-3 {
+  grid-template-columns: repeat(3, 1fr);
 }
 
 .ledger-stat {
